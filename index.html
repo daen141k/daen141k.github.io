@@ -1,1 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>daen141kk</title>
+<meta name="description" content="daen141kk: Telegram, GitHub, Steam, FunPay, guns.lol.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eceeff;--fg:#0e1050;--mut:#4a4d98;--pop:#2326ff;--hl:#ffe100;--ink:#0e1050;
+  --disp:"Oswald","Arial Narrow","Roboto Condensed",sans-serif;--sans:"Oswald","Arial Narrow","Roboto Condensed",sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c0e66;--fg:#eef0ff;--mut:#adb1f6;--pop:#ffe100;--hl:#ffe100;--ink:#0e1050}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c0e66;--fg:#eef0ff;--mut:#adb1f6;--pop:#ffe100;--hl:#ffe100;--ink:#0e1050}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+body{background:var(--bg);color:var(--fg);font:400 20px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:19;background:var(--bg)}
+a{color:inherit}
+::selection{background:var(--pop);color:var(--bg)}
+:focus-visible{outline:3px solid var(--pop);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{width:min(1240px,100% - 48px);margin-inline:auto}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 0;font-size:19px;font-weight:500}
+.bar nav{display:flex;gap:22px;flex-wrap:wrap}
+.bar a{text-decoration:none;padding:4px 0;background:linear-gradient(var(--pop),var(--pop)) 0 100%/0 3px no-repeat;transition:background-size .3s}
+.bar a:hover{background-size:100% 3px}
+.bar .me{font:700 28px var(--disp);letter-spacing:.01em}
+.theme{width:42px;height:42px;display:grid;place-items:center;color:var(--fg);background:none;border:2px solid var(--fg);border-radius:50%;cursor:pointer;transition:background .2s,color .2s,transform .3s}.theme svg{width:20px;height:20px}.theme:hover{background:var(--fg);color:var(--bg);transform:rotate(180deg)}
+.theme:hover{background:var(--fg);color:var(--bg)}
+.hero{padding:clamp(28px,6vw,72px) 0 clamp(48px,8vw,96px)}
+.handle{font-family:var(--disp);font-weight:800;line-height:.9;letter-spacing:-.01em;color:var(--pop);white-space:nowrap;cursor:default;user-select:none}
+.handle span{display:inline-block;font-size:100px;font-variation-settings:"opsz" 96,"wdth" 100,"wght" 800}
+.hero-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-top:clamp(28px,4vw,52px)}
+.lead{font-size:clamp(26px,3.2vw,40px);line-height:1.2;max-width:30em;font-weight:500}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-block;font:500 21px var(--sans);text-decoration:none;padding:15px 28px;border-radius:99px;border:2px solid var(--fg);color:var(--fg);background:none;cursor:pointer;transition:transform .2s,background .2s,color .2s}
+.btn:hover{transform:translateY(-3px)}
+.btn.fill{background:var(--pop);border-color:var(--pop);color:var(--bg)}
+.sticker{width:148px;height:148px;border-radius:50%;background:var(--hl);color:var(--ink);display:grid;place-content:center;text-align:center;transform:rotate(-8deg);font-size:14px;font-weight:500;line-height:1.2;flex:none}
+.sticker b{display:block;font:700 54px/1 var(--disp);letter-spacing:.01em;margin-top:4px}
+section{padding-top:clamp(56px,8vw,110px)}
+h2{font:500 clamp(34px,4.4vw,56px)/1.05 var(--sans);letter-spacing:0;margin-bottom:28px}
+.plat{list-style:none;padding:0;border-top:4px solid var(--fg)}
+.plat li{border-bottom:4px solid var(--fg)}
+.plat a{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding:18px 4px 20px;text-decoration:none;background:linear-gradient(var(--pop),var(--pop)) 0 100%/100% 0 no-repeat;transition:background-size .35s cubic-bezier(.2,.7,.2,1),color .35s,padding .35s}
+.plat a:hover,.plat a:focus-visible{background-size:100% 100%;color:var(--bg);padding-inline:22px}
+.plat .nm{font:700 clamp(60px,13vw,190px)/.95 var(--disp);letter-spacing:0}
+.plat .id{font-size:clamp(19px,2vw,28px);font-weight:500;text-align:right}
+.proj{display:grid;grid-template-columns:1.3fr 1fr;gap:clamp(24px,5vw,72px);align-items:start}
+.proj h3{font:700 clamp(90px,18vw,250px)/.9 var(--disp);letter-spacing:0;color:var(--pop);margin-bottom:20px}
+.proj p{max-width:32em}
+.proj .stack{margin:18px 0 26px;font-weight:600}
+.proj .next{border-left:4px solid var(--fg);padding-left:24px;color:var(--mut)}
+.proj .next strong{display:block;color:var(--fg);font-size:22px;margin-bottom:6px}
+dl{border-top:4px solid var(--fg)}
+dl div{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:16px;padding:18px 4px;border-bottom:4px solid var(--fg);align-items:baseline}
+dt{color:var(--mut);font-weight:500}
+dd{font:600 clamp(32px,4.6vw,60px)/1.05 var(--disp);letter-spacing:0}
+.contact{padding-bottom:clamp(48px,8vw,96px)}
+.big{display:inline-block;font:700 clamp(64px,15vw,220px)/.95 var(--disp);letter-spacing:0;color:var(--pop);text-decoration:none;background:linear-gradient(var(--hl),var(--hl)) 0 88%/0 .22em no-repeat;transition:background-size .4s}
+.big:hover{background-size:100% .22em}
+.others{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:30px;font-weight:500}
+.others a{text-underline-offset:5px;text-decoration-thickness:2px}
+.others a:hover{color:var(--pop)}
+footer{border-top:4px solid var(--fg);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:22px 0 36px;font-size:15px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;background:var(--fg);color:var(--bg);font:600 15px var(--sans);padding:12px 22px;border-radius:99px;transition:.3s;pointer-events:none;z-index:30}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){.proj{grid-template-columns:1fr}.plat a{flex-direction:column;gap:6px}.plat .id{text-align:left}.bar nav{display:none}.sticker{width:120px;height:120px}.sticker b{font-size:40px}dl div{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap bar">
+  <a class="me" href="#top">daen141kk</a>
+  <nav aria-label="Разделы"><a href="#profiles">Профили</a><a href="#projects">Проекты</a><a href="#about">О себе</a><a href="#contact">Связь</a></nav>
+  <button class="theme" id="theme" type="button" aria-label="Сменить тему" title="Сменить тему"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></svg></button>
+</div></header>
 
+<main class="wrap">
+  <div class="hero">
+    <h1 class="handle" id="handle" aria-label="daen141kk"><span id="word" aria-hidden="true">daen141kk</span></h1>
+    <div class="hero-foot">
+      <div>
+        <p class="lead">Россия, МСК.</p>
+        <div class="cta">
+          <a class="btn fill" href="https://t.me/daen141kk" target="_blank" rel="noopener">Написать в Telegram<span class="sr"> (откроется в новой вкладке)</span></a>
+          <a class="btn" href="#profiles">Все профили</a>
+        </div>
+      </div>
+      <div class="sticker" aria-label="Время в Москве"><div>сейчас в Москве<b class="clock">--:--</b></div></div>
+    </div>
+  </div>
+
+  <section id="profiles">
+    <h2>Профили</h2>
+    <ul class="plat">
+      <li><a href="https://t.me/daen141kk" target="_blank" rel="noopener"><span class="nm">Telegram</span><span class="id">@daen141kk<span class="sr">, откроется в новой вкладке</span></span></a></li>
+      <li><a href="https://github.com/daen141k" target="_blank" rel="noopener"><span class="nm">GitHub</span><span class="id">@daen141k<span class="sr">, откроется в новой вкладке</span></span></a></li>
+      <li><a href="https://steamcommunity.com/id/daen141kk" target="_blank" rel="noopener"><span class="nm">Steam</span><span class="id">/id/daen141kk<span class="sr">, откроется в новой вкладке</span></span></a></li>
+      <li><a href="https://funpay.com/users/8174060/" target="_blank" rel="noopener"><span class="nm">FunPay</span><span class="id">users/8174060<span class="sr">, откроется в новой вкладке</span></span></a></li>
+      <li><a href="https://guns.lol/daen141kk" target="_blank" rel="noopener"><span class="nm">guns.lol</span><span class="id">daen141kk<span class="sr">, откроется в новой вкладке</span></span></a></li>
+    </ul>
+  </section>
+
+  <section id="projects">
+    <h2>Проекты</h2>
+    <div class="proj">
+      <div>
+        <h3>BIO</h3>
+        <p>Био-страница на GitHub Pages.</p>
+        <p class="stack">HTML, CSS, JS, three.js</p>
+        <a class="btn fill" href="https://daen141k.github.io/" target="_blank" rel="noopener">Открыть страницу<span class="sr"> (откроется в новой вкладке)</span></a>
+      </div>
+      <div class="next"><strong>Скоро</strong>Новые проекты.</div>
+    </div>
+  </section>
+
+  <section id="about">
+    <h2>О себе</h2>
+    <dl>
+      <div><dt>Псевдоним</dt><dd>daen141kk</dd></div>
+      <div><dt>Страна</dt><dd>Россия</dd></div>
+      <div><dt>Часовой пояс</dt><dd>МСК, UTC+3</dd></div>
+      <div><dt>Местное время</dt><dd class="clock">--:--</dd></div>
+      <div><dt>Профилей</dt><dd>5</dd></div>
+    </dl>
+  </section>
+
+  <section id="contact" class="contact">
+    <h2>Связаться</h2>
+    <a class="big" href="https://t.me/daen141kk" target="_blank" rel="noopener">@daen141kk<span class="sr"> в Telegram, откроется в новой вкладке</span></a>
+    <div class="cta">
+      <a class="btn fill" href="https://t.me/daen141kk" target="_blank" rel="noopener">Написать<span class="sr"> (откроется в новой вкладке)</span></a>
+      <button class="btn" id="copy" type="button">Скопировать ссылку</button>
+    </div>
+    <div class="others">
+      <a href="https://github.com/daen141k" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://steamcommunity.com/id/daen141kk" target="_blank" rel="noopener">Steam</a>
+      <a href="https://funpay.com/users/8174060/" target="_blank" rel="noopener">FunPay</a>
+      <a href="https://guns.lol/daen141kk" target="_blank" rel="noopener">guns.lol</a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap"><span>© 2026 daen141kk, Россия, МСК</span><a href="#top">Наверх</a></footer>
+<div class="toast" id="toast" role="status">Ссылка скопирована</div>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  try{var s=localStorage.getItem("theme");if(s)root.setAttribute("data-theme",s)}catch(e){}
+  document.getElementById("theme").addEventListener("click",function(){
+    var cur=root.getAttribute("data-theme");
+    var dark=cur?cur==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+    var n=dark?"light":"dark";root.setAttribute("data-theme",n);
+    try{localStorage.setItem("theme",n)}catch(e){}
+  });
+  function tick(){
+    var t;try{t=new Date().toLocaleTimeString("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"})}catch(e){t="--:--"}
+    document.querySelectorAll(".clock").forEach(function(el){el.textContent=t});
+  }
+  tick();setInterval(tick,15000);
+
+  var toast=document.getElementById("toast");
+  function say(m){toast.textContent=m;toast.classList.add("on");setTimeout(function(){toast.classList.remove("on")},2000)}
+  document.getElementById("copy").addEventListener("click",function(){
+    var u="https://t.me/daen141kk";
+    try{navigator.clipboard.writeText(u).then(function(){say("Ссылка скопирована")},function(){say(u)})}catch(e){say(u)}
+  });
+
+  var box=document.getElementById("handle"),w=document.getElementById("word");
+  var still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  function set(wg,wd){w.style.fontVariationSettings='"opsz" 96,"wdth" '+wd+',"wght" '+wg}
+  function fit(){
+    set(800,100);w.style.fontSize="100px";
+    var cw=box.clientWidth,ww=w.getBoundingClientRect().width;
+    if(ww>0)w.style.fontSize=(100*cw/ww)+"px";
+  }
+  fit();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  addEventListener("resize",fit);
+
+  if(!still){
+    var t0=null,dur=1300,done=false;
+    function ease(x){return 1-Math.pow(1-x,4)}
+    function intro(ts){
+      if(t0===null)t0=ts;var p=Math.min((ts-t0)/dur,1),e=ease(p);
+      set(Math.round(200+600*e),Math.round(75+25*e));
+      if(p<1)requestAnimationFrame(intro);else done=true;
+    }
+    set(200,75);requestAnimationFrame(intro);
+    box.addEventListener("pointermove",function(ev){
+      if(!done)return;
+      var r=box.getBoundingClientRect(),x=Math.min(Math.max((ev.clientX-r.left)/r.width,0),1);
+      set(Math.round(300+500*x),Math.round(80+20*x));
+    });
+    box.addEventListener("pointerleave",function(){if(done)set(800,100)});
+  }
+})();
+</script>
+</body>
+</html>
