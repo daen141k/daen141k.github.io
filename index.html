@@ -12,7 +12,8 @@
   try { th = localStorage.getItem('theme'); lg = localStorage.getItem('lang'); } catch {}
   th = th || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   lg = lg || ((navigator.language || 'ru').toLowerCase().startsWith('ru') ? 'ru' : 'en');
-  document.documentElement.dataset.theme = th; document.documentElement.lang = lg;
+  document.documentElement.dataset.theme = th;
+  document.documentElement.lang = lg;
 })();
 </script>
 <meta property="og:title" content="daen141kk">
@@ -73,12 +74,12 @@ a{color:inherit}
 section.block{padding:clamp(72px,10vw,130px) 0 0}
 h2{font:500 clamp(28px,4vw,44px)/1.1 var(--display);letter-spacing:-.03em;margin:0 0 36px}
 .lead{max-width:56ch;color:var(--ink-soft);margin:-20px 0 36px}
-
 .prof-head,.now-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:28px}
 .prof-head h2,.now-head h2{margin:0}
 .model{width:clamp(170px,24vw,300px);aspect-ratio:4/3;flex:none;margin-bottom:-12px}
 .proj .model.in-card{position:absolute;right:16px;top:10px;width:clamp(150px,20vw,260px)}
 #models{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
 .profiles{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .profiles li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line);isolation:isolate}
 .profiles li::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--brand);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.7,0,.2,1)}
@@ -92,6 +93,7 @@ h2{font:500 clamp(28px,4vw,44px)/1.1 var(--display);letter-spacing:-.03em;margin
 .profiles .copy{margin-right:20px;font:400 15px var(--text);color:inherit;background:none;border:1px dashed currentColor;border-radius:10px;padding:7px 12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;min-width:150px;justify-content:center;opacity:.8}
 .profiles .copy:hover{opacity:1;border-style:solid}
 .profiles .copy svg{width:14px;height:14px;flex:none}
+
 .projects{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
 .proj{position:relative;border-radius:28px;padding:32px;min-height:280px;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none}
 .proj.live{background:var(--ink);color:var(--paper)}
@@ -111,13 +113,27 @@ h2{font:500 clamp(28px,4vw,44px)/1.1 var(--display);letter-spacing:-.03em;margin
 .who b{display:block;font:500 clamp(22px,2.6vw,30px)/1.1 var(--display);letter-spacing:-.03em}
 .who .sub{color:var(--ink-soft);margin-top:4px}
 .who .custom{margin-top:6px}
-.acts{display:flex;flex-direction:column;gap:10px;min-width:260px}
-.actv{display:flex;gap:12px;align-items:center;background:var(--paper);border-radius:16px;padding:10px 14px 10px 10px}
-.actv img{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
-.actv .ic{width:44px;height:44px;border-radius:10px;background:#000;color:#fff;display:grid;place-items:center;font:500 13px var(--display);flex:none}
-.actv small{display:block;color:var(--ink-soft);font-size:13px}
-.actv span{font-size:15px;line-height:1.3}
+.who .cnt{display:none;margin-top:8px;font-size:13px;color:var(--cobalt);border:1px solid color-mix(in srgb,var(--cobalt) 40%,transparent);border-radius:99px;padding:2px 12px;width:max-content}
+.who .cnt.on{display:block}
+
+/* ---------- активности ---------- */
+.acts{display:flex;flex-direction:column;gap:10px;min-width:280px;max-width:380px}
+.panel.multi .acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));max-width:none;min-width:0}
+.actv{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border-radius:16px;padding:12px 14px 12px 12px;min-width:0}
+.actv .media{position:relative;flex:none;width:56px;height:56px}
+.actv .media img.big{width:56px;height:56px;border-radius:12px;object-fit:cover;display:block;background:var(--line)}
+.actv .media img.sm{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;object-fit:cover;border:3px solid var(--paper);background:var(--line)}
+.actv .ic{width:56px;height:56px;border-radius:12px;background:#000;color:#fff;display:grid;place-items:center;font:500 14px var(--display);flex:none}
+.actv .ic.sp{background:#1DB954}
+.actv .tx{min-width:0;flex:1}
+.actv small{display:block;color:var(--ink-soft);font-size:12px;letter-spacing:.02em;text-transform:uppercase}
+.actv .at{display:block;font:500 15px/1.3 var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actv .ln{display:block;color:var(--ink-soft);font-size:14px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actv .tm{display:block;margin-top:2px;font-size:13px;color:var(--cobalt);font-variant-numeric:tabular-nums}
+.actv .bar{height:4px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}
+.actv .bar i{display:block;height:100%;width:0;background:#1DB954;border-radius:9px;transition:width 1s linear}
 .empty{color:var(--ink-soft);font-size:15px}
+
 footer{margin-top:clamp(80px,10vw,140px);padding:28px 0 36px;border-top:1px solid var(--line);font-size:15px;color:var(--ink-soft)}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 footer a{text-decoration:none}
@@ -139,7 +155,7 @@ footer a:hover{color:var(--cobalt)}
   .profiles li:hover,.profiles li:focus-within{color:inherit}
   .projects{grid-template-columns:1fr}
   .panel{grid-template-columns:auto 1fr}
-  .acts{grid-column:1/-1;min-width:0}
+  .acts{grid-column:1/-1;min-width:0;max-width:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.profiles .row,.profiles li::before{transition:none}}
 </style>
@@ -232,12 +248,13 @@ footer a:hover{color:var(--cobalt)}
 
   <section class="block wrap" id="now">
     <div class="now-head"><h2 data-i18n="h_now">Сейчас</h2><div class="model" data-model="chat" aria-hidden="true"></div></div>
-    <div class="panel">
+    <div class="panel" id="dcPanel">
       <div class="pic"><div class="ph" id="dcAva"></div><span class="dot" id="dcDot"></span></div>
       <div class="who">
         <b id="dcName">daen141kk</b>
         <div class="sub" id="dcState" data-i18n="dc_loading">Загрузка статуса</div>
         <div class="custom" id="dcCustom"></div>
+        <div class="cnt" id="dcCnt"></div>
       </div>
       <div class="acts" id="dcActs"><span class="empty" data-i18n="nothing">Сейчас ничего не запущено</span></div>
     </div>
@@ -255,50 +272,80 @@ footer a:hover{color:var(--cobalt)}
 
 <script>
 /* ================= НАСТРОЙКИ ================= */
-window.CONFIG = {
-  discordId: "925441374000660490"
-};
+window.CONFIG = { discordId: "925441374000660490" };
 </script>
 
 <script>
 /* ---------- языки ---------- */
 window.I18N = (() => {
   const D = {
-    ru:{ nav_label:'Разделы', nav_profiles:'Профили', nav_projects:'Проекты', nav_now:'Сейчас',
-      hero_p:'Все мои профили в одном месте.', h_profiles:'Где меня найти',
-      tg_what:'Личные сообщения', tg_act:'Написать', gh_what:'Репозитории и код', gh_act:'Смотреть код',
-      st_what:'Игры, друзья, инвентарь', st_act:'Добавить в друзья', fp_what:'Предложения и отзывы', fp_act:'Открыть профиль',
-      gl_what:'Карточка профиля', gl_act:'Открыть', copy:'Скопировать', copied:'Скопировано',
-      h_projects:'Проекты', live:'Работает', bio_p:'Моя визитка: все ссылки, статус в Discord и немного 3D.',
+    ru:{
+      nav_label:'Разделы', nav_profiles:'Профили', nav_projects:'Проекты', nav_now:'Сейчас',
+      hero_p:'Все мои профили в одном месте.',
+      h_profiles:'Где меня найти',
+      tg_what:'Личные сообщения', tg_act:'Написать',
+      gh_what:'Репозитории и код', gh_act:'Смотреть код',
+      st_what:'Игры, друзья, инвентарь', st_act:'Добавить в друзья',
+      fp_what:'Предложения и отзывы', fp_act:'Открыть профиль',
+      gl_what:'Карточка профиля', gl_act:'Открыть',
+      copy:'Скопировать', copied:'Скопировано',
+      h_projects:'Проекты', live:'Работает',
+      bio_p:'Моя визитка: все ссылки, статус в Discord и немного 3D.',
       soon:'Скоро', next_h:'Следующий проект', next_p:'Появится здесь, когда будет готов.',
       h_now:'Сейчас', dc_loading:'Загрузка статуса', nothing:'Сейчас ничего не запущено',
-      online:'В сети', idle:'Отошёл', dnd:'Не беспокоить', offline:'Не в сети', on_discord:'{s} в Discord',
-      spotify:'Слушает в Spotify', playing:'Играет', min:'мин', hr:'ч',
-      top:'Наверх', open:'Открыть', to_dark:'Включить тёмную тему', to_light:'Включить светлую тему', to_other:'Switch to English', other:'EN' },
-    en:{ nav_label:'Sections', nav_profiles:'Profiles', nav_projects:'Projects', nav_now:'Now',
-      hero_p:'All my profiles in one place.', h_profiles:'Where to find me',
-      tg_what:'Direct messages', tg_act:'Message', gh_what:'Repositories and code', gh_act:'View code',
-      st_what:'Games, friends, inventory', st_act:'Add friend', fp_what:'Offers and reviews', fp_act:'Open profile',
-      gl_what:'Profile card', gl_act:'Open', copy:'Copy', copied:'Copied',
-      h_projects:'Projects', live:'Live', bio_p:'My personal page: all my links, Discord status and a bit of 3D.',
+      online:'В сети', idle:'Отошёл', dnd:'Не беспокоить', offline:'Не в сети',
+      on_discord:'{s} в Discord',
+      spotify:'Слушает в Spotify', playing:'Играет', streaming:'Стримит', listening:'Слушает', watching:'Смотрит', competing:'Соревнуется', activity:'Активность',
+      elapsed:'Идёт', acts_n:'Активностей: {n}',
+      min:'мин', hr:'ч', top:'Наверх', open:'Открыть',
+      to_dark:'Включить тёмную тему', to_light:'Включить светлую тему', to_other:'Switch to English', other:'EN'
+    },
+    en:{
+      nav_label:'Sections', nav_profiles:'Profiles', nav_projects:'Projects', nav_now:'Now',
+      hero_p:'All my profiles in one place.',
+      h_profiles:'Where to find me',
+      tg_what:'Direct messages', tg_act:'Message',
+      gh_what:'Repositories and code', gh_act:'View code',
+      st_what:'Games, friends, inventory', st_act:'Add friend',
+      fp_what:'Offers and reviews', fp_act:'Open profile',
+      gl_what:'Profile card', gl_act:'Open',
+      copy:'Copy', copied:'Copied',
+      h_projects:'Projects', live:'Live',
+      bio_p:'My personal page: all my links, Discord status and a bit of 3D.',
       soon:'Soon', next_h:'Next project', next_p:'Will show up here once it’s ready.',
       h_now:'Now', dc_loading:'Loading status', nothing:'Nothing running right now',
-      online:'Online', idle:'Away', dnd:'Do not disturb', offline:'Offline', on_discord:'{s} on Discord',
-      spotify:'Listening on Spotify', playing:'Playing', min:'min', hr:'h',
-      top:'Back to top', open:'Open', to_dark:'Turn on dark theme', to_light:'Turn on light theme', to_other:'Переключить на русский', other:'RU' }
+      online:'Online', idle:'Away', dnd:'Do not disturb', offline:'Offline',
+      on_discord:'{s} on Discord',
+      spotify:'Listening on Spotify', playing:'Playing', streaming:'Streaming', listening:'Listening', watching:'Watching', competing:'Competing', activity:'Activity',
+      elapsed:'Elapsed', acts_n:'Activities: {n}',
+      min:'min', hr:'h', top:'Back to top', open:'Open',
+      to_dark:'Turn on dark theme', to_light:'Turn on light theme', to_other:'Переключить на русский', other:'RU'
+    }
   };
   const root = document.documentElement;
   const api = {
     get lang(){ return root.lang === 'en' ? 'en' : 'ru'; },
-    t(k, v = {}){ let s = (D[api.lang][k] ?? D.ru[k] ?? k); for (const [a,b] of Object.entries(v)) s = s.replace('{' + a + '}', b); return s; },
+    t(k, v = {}){
+      let s = (D[api.lang][k] ?? D.ru[k] ?? k);
+      for (const [a,b] of Object.entries(v)) s = s.replace('{' + a + '}', b);
+      return s;
+    },
     apply(){
       document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = api.t(el.dataset.i18n));
       document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', api.t(el.dataset.i18nAria)));
       document.querySelectorAll('.copy').forEach(b => b.setAttribute('aria-label', api.t('copy') + ' ' + b.dataset.copy));
-      const lb = document.getElementById('langBtn'); lb.textContent = api.t('other'); lb.setAttribute('aria-label', api.t('to_other'));
-      const tb = document.getElementById('themeBtn'); tb.setAttribute('aria-label', api.t(root.dataset.theme === 'dark' ? 'to_light' : 'to_dark'));
+      const lb = document.getElementById('langBtn');
+      lb.textContent = api.t('other');
+      lb.setAttribute('aria-label', api.t('to_other'));
+      const tb = document.getElementById('themeBtn');
+      tb.setAttribute('aria-label', api.t(root.dataset.theme === 'dark' ? 'to_light' : 'to_dark'));
     },
-    set(l){ root.lang = l; try { localStorage.setItem('lang', l); } catch {} api.apply(); dispatchEvent(new Event('langchange')); }
+    set(l){
+      root.lang = l;
+      try { localStorage.setItem('lang', l); } catch {}
+      api.apply();
+      dispatchEvent(new Event('langchange'));
+    }
   };
   return api;
 })();
@@ -308,12 +355,16 @@ document.getElementById('langBtn').onclick = () => I18N.set(I18N.lang === 'ru' ?
 /* ---------- тема ---------- */
 (() => {
   const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
-  const sync = () => { meta.content = root.dataset.theme === 'dark' ? '#1D1F24' : '#D9DCE1'; I18N.apply(); };
+  const sync = () => {
+    meta.content = root.dataset.theme === 'dark' ? '#1D1F24' : '#D9DCE1';
+    I18N.apply();
+  };
   sync();
   document.getElementById('themeBtn').onclick = () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('theme', root.dataset.theme); } catch {}
-    sync(); dispatchEvent(new Event('themechange'));
+    sync();
+    dispatchEvent(new Event('themechange'));
   };
 })();
 
@@ -325,59 +376,157 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
   setTimeout(() => label.textContent = text, 1600);
 }));
 
-/* ---------- Discord через Lanyard ---------- */
+/* ---------- Discord через Lanyard (несколько активностей одновременно) ---------- */
 (() => {
   const T = (k, v) => I18N.t(k, v);
   const $ = id => document.getElementById(id);
+
+  // Картинки активностей: поддержка mp:, twitch:, youtube:, spotify: и обычных ассетов приложения
   const asset = (appId, img) => {
     if (!img) return null;
     if (img.startsWith('mp:')) return 'https://media.discordapp.net/' + img.slice(3);
+    if (img.startsWith('twitch:')) return `https://static-cdn.jtvnw.net/previews-ttv/live_user_${img.slice(7)}-440x248.jpg`;
+    if (img.startsWith('youtube:')) return `https://i.ytimg.com/vi/${img.slice(8)}/hqdefault.jpg`;
+    if (img.startsWith('spotify:')) return 'https://i.scdn.co/image/' + img.slice(8);
+    if (!appId) return null;
     return `https://cdn.discordapp.com/app-assets/${appId}/${img}.png`;
   };
-  const since = ts => {
-    if (!ts) return '';
-    const m = Math.floor((Date.now() - ts) / 60000);
-    return m < 60 ? m + ' ' + T('min') : Math.floor(m / 60) + ' ' + T('hr') + ' ' + (m % 60) + ' ' + T('min');
+
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = ms => {
+    const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
   };
-  function card(imgUrl, iconText, label, text){
-    const d = document.createElement('div'); d.className = 'actv';
-    const ic = () => Object.assign(document.createElement('div'), { className:'ic', textContent:iconText });
-    if (imgUrl){ const i = new Image(); i.alt = ''; i.src = imgUrl; i.onerror = () => i.replaceWith(ic()); d.append(i); }
-    else d.append(ic());
-    const t = document.createElement('div'), sm = document.createElement('small'), sp = document.createElement('span');
-    sm.textContent = label; sp.textContent = text; t.append(sm, sp); d.append(t); return d;
+
+  const TYPE_KEY = { 0:'playing', 1:'streaming', 2:'listening', 3:'watching', 5:'competing' };
+
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+
+  // Универсальная карточка активности
+  function card({ img, small, icon, iconCls, label, title, lines = [], start, end, kind }){
+    const d = el('div', 'actv');
+    const media = el('div', 'media');
+    const makeIc = () => el('div', 'ic' + (iconCls ? ' ' + iconCls : ''), icon);
+    if (img){
+      const i = new Image(); i.alt = ''; i.className = 'big'; i.loading = 'lazy'; i.src = img;
+      i.onerror = () => i.replaceWith(makeIc());
+      media.append(i);
+      if (small){
+        const s = new Image(); s.alt = ''; s.className = 'sm'; s.src = small;
+        s.onerror = () => s.remove();
+        media.append(s);
+      }
+    } else media.append(makeIc());
+    const tx = el('div', 'tx');
+    tx.append(el('small', '', label), el('b', 'at', title));
+    lines.filter(Boolean).forEach(l => tx.append(el('span', 'ln', l)));
+    if (kind === 'sp'){
+      const bar = el('div', 'bar'); bar.append(document.createElement('i'));
+      const tm = el('span', 'tm'); tm.dataset.kind = 'sp'; tm.dataset.start = start; tm.dataset.end = end;
+      tx.append(bar, tm);
+    } else if (start){
+      const tm = el('span', 'tm'); tm.dataset.kind = 'el'; tm.dataset.start = start;
+      tx.append(tm);
+    }
+    d.append(media, tx);
+    d.title = [title, ...lines].filter(Boolean).join(' · ');
+    return d;
   }
-  const empty = () => Object.assign(document.createElement('span'), { className:'empty', textContent:T('nothing') });
+
+  const empty = () => el('span', 'empty', T('nothing'));
+
+  // Живое обновление таймеров без повторных запросов
+  function tick(){
+    const now = Date.now();
+    document.querySelectorAll('#dcActs .tm').forEach(n => {
+      const s = +n.dataset.start;
+      if (n.dataset.kind === 'sp'){
+        const e = +n.dataset.end, total = e - s, cur = Math.min(Math.max(now - s, 0), total);
+        n.textContent = fmt(cur) + ' / ' + fmt(total);
+        const bar = n.previousElementSibling?.firstElementChild;
+        if (bar) bar.style.width = (total > 0 ? cur / total * 100 : 0) + '%';
+      } else n.textContent = T('elapsed') + ' ' + fmt(now - s);
+    });
+  }
+
   let last = null;
+
+  function buildItems(){
+    const items = [];
+    const acts = (last.activities || []).filter(a => a.type !== 4);
+    const hasSpotify = !!(last.listening_to_spotify && last.spotify);
+
+    if (hasSpotify){
+      const sp = last.spotify;
+      items.push({
+        img: sp.album_art_url, icon:'♪', iconCls:'sp', label:T('spotify'),
+        title: sp.song, lines:[sp.artist, sp.album],
+        start: sp.timestamps?.start, end: sp.timestamps?.end, kind:'sp'
+      });
+    }
+
+    acts.forEach(a => {
+      // Spotify уже показан отдельной карточкой
+      if (a.type === 2 && (a.name === 'Spotify' || a.id === 'spotify:1')) { if (hasSpotify) return; }
+      const key = TYPE_KEY[a.type] || 'activity';
+      const big = asset(a.application_id, a.assets?.large_image);
+      const sm = asset(a.application_id, a.assets?.small_image);
+      items.push({
+        img: big, small: big ? sm : null,
+        icon: (a.name || '?').slice(0, 2), label: T(key),
+        title: a.name || '',
+        lines: [a.details, a.state, a.assets?.large_text && a.assets.large_text !== a.details && a.assets.large_text !== a.state ? a.assets.large_text : ''],
+        start: a.timestamps?.start && !a.timestamps?.end ? a.timestamps.start : (a.timestamps?.start || 0),
+        kind: 'el'
+      });
+    });
+    return items;
+  }
+
   function render(){
-    const box = $('dcActs');
+    const box = $('dcActs'), panel = $('dcPanel'), cnt = $('dcCnt');
     if (!last){
       $('dcState').textContent = 'Discord';
       $('heroStatus').textContent = T('on_discord', { s:'daen141kk' });
-      box.replaceChildren(empty()); return;
+      panel.classList.remove('multi');
+      cnt.classList.remove('on');
+      box.replaceChildren(empty());
+      return;
     }
     const u = last.discord_user, st = last.discord_status || 'offline', name = T(st);
     $('dcName').textContent = u.global_name || u.username;
     $('dcState').textContent = name + (u.username ? ' · @' + u.username : '');
-    $('dcDot').className = 'dot ' + st; $('heroDot').className = 'dot ' + st;
+    $('dcDot').className = 'dot ' + st;
+    $('heroDot').className = 'dot ' + st;
     $('heroStatus').textContent = T('on_discord', { s:name });
-    window.DC_STATUS = st; dispatchEvent(new CustomEvent('dcstatus', { detail:st }));
+    window.DC_STATUS = st;
+    dispatchEvent(new CustomEvent('dcstatus', { detail:st }));
+
     if (u.avatar && $('dcAva').tagName !== 'IMG'){
-      const img = new Image(); img.alt = 'Discord'; img.id = 'dcAva';
+      const img = new Image();
+      img.alt = 'Discord'; img.id = 'dcAva';
       img.src = `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256`;
       $('dcAva').replaceWith(img);
     }
-    const custom = last.activities.find(x => x.type === 4);
-    $('dcCustom').textContent = custom?.state || '';
-    box.replaceChildren();
-    if (last.listening_to_spotify && last.spotify)
-      box.append(card(last.spotify.album_art_url, '♪', T('spotify'), last.spotify.song + ' — ' + last.spotify.artist));
-    last.activities.filter(x => x.type === 0).forEach(g => {
-      const extra = [g.details, since(g.timestamps?.start)].filter(Boolean).join(', ');
-      box.append(card(asset(g.application_id, g.assets?.large_image), g.name.slice(0, 2), T('playing'), g.name + (extra ? ' · ' + extra : '')));
-    });
-    if (!box.children.length) box.append(empty());
+
+    const custom = (last.activities || []).find(x => x.type === 4);
+    $('dcCustom').textContent = [custom?.emoji?.name, custom?.state].filter(Boolean).join(' ');
+
+    const items = buildItems();
+    box.replaceChildren(...items.map(card));
+    if (!items.length) box.append(empty());
+
+    panel.classList.toggle('multi', items.length > 1);
+    cnt.classList.toggle('on', items.length > 1);
+    cnt.textContent = items.length > 1 ? T('acts_n', { n: items.length }) : '';
+    tick();
   }
+
   async function load(){
     try{
       const json = await (await fetch('https://api.lanyard.rest/v1/users/' + CONFIG.discordId)).json();
@@ -386,10 +535,12 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
     } catch { last = null; }
     render();
   }
-  addEventListener('langchange', render);
-  load(); setInterval(load, 30000);
-})();
 
+  addEventListener('langchange', render);
+  load();
+  setInterval(load, 20000);
+  setInterval(tick, 1000);
+})();
 </script>
 
 <script type="module">
@@ -422,78 +573,135 @@ const neutralEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // дл
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 camera.position.set(0, 0.4, 9);
 
-const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(3, 5, 4); scene.add(key);
+const key = new THREE.DirectionalLight(0xffffff, 1.4);
+key.position.set(3, 5, 4);
+scene.add(key);
 
-/* ---- монограмма «D» ---- */
-const shape = new THREE.Shape();
-shape.moveTo(-0.95,-1.25); shape.lineTo(0,-1.25); shape.absarc(0,0,1.25,-Math.PI/2,Math.PI/2,false); shape.lineTo(-0.95,1.25); shape.closePath();
-const hole = new THREE.Path();
-hole.moveTo(-0.42,-0.7); hole.lineTo(0,-0.7); hole.absarc(0,0,0.7,-Math.PI/2,Math.PI/2,false); hole.lineTo(-0.42,0.7); hole.closePath();
-shape.holes.push(hole);
-const dGeo = new THREE.ExtrudeGeometry(shape, { depth:0.5, bevelEnabled:true, bevelThickness:0.12, bevelSize:0.08, bevelSegments:8, curveSegments:64 });
+/* ---- монограмма «D» ----
+   Исправление бага: раньше дуги строились через absarc(), и в нижней точке (x = 6e-17 вместо 0)
+   появлялась почти нулевая по длине сторона. Из-за неё скос (bevel) в нижней внутренней части «D»
+   считался с ошибкой и давал излом. Теперь контуры строятся явными точками с точным x = 0 в местах
+   стыка дуги и прямой и без дубликатов. */
+function dContour(left, r, arcSteps = 96){
+  const pts = [new THREE.Vector2(left, -r)];
+  for (let i = 0; i <= arcSteps; i++){
+    const a = -Math.PI / 2 + Math.PI * i / arcSteps;
+    const x = (i === 0 || i === arcSteps) ? 0 : Math.cos(a) * r; // точные стыки
+    const y = i === 0 ? -r : i === arcSteps ? r : Math.sin(a) * r;
+    pts.push(new THREE.Vector2(x, y));
+  }
+  pts.push(new THREE.Vector2(left, r));
+  // убираем дубликаты и слишком короткие стороны
+  const out = [];
+  pts.forEach(p => { const q = out[out.length - 1]; if (!q || p.distanceTo(q) > 1e-4) out.push(p); });
+  if (out.length > 1 && out[0].distanceTo(out[out.length - 1]) < 1e-4) out.pop();
+  return out;
+}
+const outerPts = dContour(-0.95, 1.25);
+const holePts  = dContour(-0.42, 0.70);
+const shape = new THREE.Shape(outerPts);
+shape.holes.push(new THREE.Path(holePts));
+
+const dGeo = new THREE.ExtrudeGeometry(shape, {
+  depth:0.5, bevelEnabled:true, bevelThickness:0.12, bevelSize:0.08, bevelSegments:8, steps:1
+});
 dGeo.center();
-const chrome = new THREE.MeshPhysicalMaterial({ color:0xffffff, metalness:1, roughness:0.06, iridescence:1, iridescenceIOR:1.6, iridescenceThicknessRange:[180,620], clearcoat:1, clearcoatRoughness:0.05 });
+
+const chrome = new THREE.MeshPhysicalMaterial({
+  color:0xffffff, metalness:1, roughness:0.06,
+  iridescence:1, iridescenceIOR:1.6, iridescenceThicknessRange:[180,620],
+  clearcoat:1, clearcoatRoughness:0.05
+});
 const monogram = new THREE.Mesh(dGeo, chrome);
 
 /* ---- постамент ---- */
-const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.35,0.18,96),
-  new THREE.MeshPhysicalMaterial({ color:0x0e0e10, metalness:0.2, roughness:0.35, clearcoat:1 }));
+const plinth = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.25,1.35,0.18,96),
+  new THREE.MeshPhysicalMaterial({ color:0x0e0e10, metalness:0.2, roughness:0.35, clearcoat:1 })
+);
 plinth.position.y = -1.95;
 
 /* ---- мягкая тень ---- */
 const sc = document.createElement('canvas'); sc.width = sc.height = 128;
-const sg = sc.getContext('2d'); const grd = sg.createRadialGradient(64,64,0,64,64,64);
-grd.addColorStop(0,'rgba(0,0,0,.35)'); grd.addColorStop(1,'rgba(0,0,0,0)'); sg.fillStyle = grd; sg.fillRect(0,0,128,128);
-const shadow = new THREE.Mesh(new THREE.PlaneGeometry(5,1.6), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false }));
-shadow.rotation.x = -Math.PI/2; shadow.position.y = -2.06;
+const sg = sc.getContext('2d');
+const grd = sg.createRadialGradient(64,64,0,64,64,64);
+grd.addColorStop(0,'rgba(0,0,0,.35)'); grd.addColorStop(1,'rgba(0,0,0,0)');
+sg.fillStyle = grd; sg.fillRect(0,0,128,128);
+const shadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(5,1.6),
+  new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false })
+);
+shadow.rotation.x = -Math.PI/2;
+shadow.position.y = -2.06;
 
-const core = new THREE.Group(); core.add(monogram);
-const stage = new THREE.Group(); stage.add(core, plinth, shadow);
+const core = new THREE.Group();
+core.add(monogram);
+const stage = new THREE.Group();
+stage.add(core, plinth, shadow);
 scene.add(stage);
 
 /* ---- монеты-ссылки ---- */
 const LINKS = [
-  { name:'Telegram', url:'https://t.me/daen141kk', bg:'#2AABEE', fg:'#fff', glyph:'TG' },
-  { name:'GitHub',   url:'https://github.com/daen141k', bg:'#111', fg:'#fff', glyph:'GH' },
-  { name:'Steam',    url:'https://steamcommunity.com/id/daen141kk', bg:'#1B2838', fg:'#66C0F4', glyph:'ST' },
-  { name:'FunPay',   url:'https://funpay.com/users/8174060/', bg:'#1A6DFF', fg:'#fff', glyph:'FP' },
-  { name:'guns.lol', url:'https://guns.lol/daen141kk', bg:'#E9EBEE', fg:'#111', glyph:'G' }
+  { name:'Telegram', url:'https://t.me/daen141kk',                   bg:'#2AABEE', fg:'#fff',    glyph:'TG' },
+  { name:'GitHub',   url:'https://github.com/daen141k',              bg:'#111',    fg:'#fff',    glyph:'GH' },
+  { name:'Steam',    url:'https://steamcommunity.com/id/daen141kk',  bg:'#1B2838', fg:'#66C0F4', glyph:'ST' },
+  { name:'FunPay',   url:'https://funpay.com/users/8174060/',        bg:'#1A6DFF', fg:'#fff',    glyph:'FP' },
+  { name:'guns.lol', url:'https://guns.lol/daen141kk',               bg:'#E9EBEE', fg:'#111',    glyph:'G'  }
 ];
+
 function faceTexture(l){
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = l.bg; g.fillRect(0,0,256,256);
-  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6; g.beginPath(); g.arc(128,128,108,0,Math.PI*2); g.stroke();
-  g.fillStyle = l.fg; g.font = '700 92px Unbounded, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6;
+  g.beginPath(); g.arc(128,128,108,0,Math.PI*2); g.stroke();
+  g.fillStyle = l.fg; g.font = '700 92px Unbounded, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(l.glyph,128,134);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.center.set(.5,.5); t.rotation = Math.PI/2; return t;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.center.set(.5,.5); t.rotation = Math.PI/2;
+  return t;
 }
+
 const rim = new THREE.MeshPhysicalMaterial({ color:0xd9dce1, metalness:1, roughness:0.2 });
 const coinGeo = new THREE.CylinderGeometry(0.36,0.36,0.08,64);
 coinGeo.rotateX(Math.PI/2);
 const coins = [];
-const orbit = new THREE.Group(); orbit.rotation.x = 0.32; orbit.rotation.z = -0.12; stage.add(orbit);
+const orbit = new THREE.Group();
+orbit.rotation.x = 0.32; orbit.rotation.z = -0.12;
+stage.add(orbit);
 
 // контур орбиты
 const ringPts = new THREE.EllipseCurve(0,0,2.9,2.9).getPoints(160).map(p => new THREE.Vector3(p.x,0,p.y));
 const ringMat = new THREE.LineBasicMaterial({ color:0x000000, transparent:true, opacity:0.18 });
 orbit.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ringPts), ringMat));
+
 function applyTheme(){
   const dark = document.documentElement.dataset.theme === 'dark';
-  ringMat.color.set(dark ? 0xffffff : 0x000000); ringMat.opacity = dark ? 0.22 : 0.18;
+  ringMat.color.set(dark ? 0xffffff : 0x000000);
+  ringMat.opacity = dark ? 0.22 : 0.18;
   plinth.material.color.set(dark ? 0x2a2c32 : 0x0e0e10);
   shadow.material.opacity = dark ? 0.6 : 1;
   renderer.toneMappingExposure = dark ? 1.15 : 1.05;
 }
-applyTheme(); addEventListener('themechange', applyTheme);
+applyTheme();
+addEventListener('themechange', applyTheme);
 
 LINKS.forEach((l,i) => {
-  const face = new THREE.MeshPhysicalMaterial({ map:faceTexture(l), envMap:neutralEnv, metalness:0, roughness:0.4, clearcoat:0.5, clearcoatRoughness:0.2, envMapIntensity:0.6 });
+  const face = new THREE.MeshPhysicalMaterial({
+    map:faceTexture(l), envMap:neutralEnv,
+    metalness:0, roughness:0.4, clearcoat:0.5, clearcoatRoughness:0.2, envMapIntensity:0.6
+  });
   const m = new THREE.Mesh(coinGeo, [rim, face, face]);
   m.userData = { ...l, phase: i / LINKS.length * Math.PI * 2, hover:0 };
   orbit.add(m); coins.push(m);
 });
-document.fonts.ready.then(() => coins.forEach(c => { c.material[1].map = faceTexture(c.userData); c.material[1].map.needsUpdate = true; c.material[2] = c.material[1]; }));
+document.fonts.ready.then(() => coins.forEach(c => {
+  c.material[1].map = faceTexture(c.userData);
+  c.material[1].map.needsUpdate = true;
+  c.material[2] = c.material[1];
+}));
 
 const extras = [];
 
@@ -507,7 +715,8 @@ function resize(){
   stage.scale.setScalar(Math.min(1, halfW / 3.25));
   stage.position.set(narrow ? 0 : 0.2, narrow ? 0.9 : 0.35, 0);
 }
-resize(); addEventListener('resize', resize);
+resize();
+addEventListener('resize', resize);
 
 /* ---- указатель ---- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(9,9), look = { x:0, y:0 };
@@ -516,7 +725,8 @@ canvas.addEventListener('pointermove', e => {
   const r = canvas.getBoundingClientRect();
   ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   look.x = ptr.x; look.y = ptr.y;
-  tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px';
+  tip.style.left = (e.clientX - r.left) + 'px';
+  tip.style.top  = (e.clientY - r.top) + 'px';
 });
 canvas.addEventListener('pointerleave', () => { ptr.set(9,9); look.x = look.y = 0; });
 canvas.addEventListener('click', e => {
@@ -548,7 +758,8 @@ function frame(){
   const any = hitObj ? (hitObj.userData.root || hitObj) : null;
   const hit = any && any.userData.url ? any : null;
   if (any !== hoverAny){
-    hoverAny = any; canvas.style.cursor = hit ? 'pointer' : '';
+    hoverAny = any;
+    canvas.style.cursor = hit ? 'pointer' : '';
     tip.textContent = hit ? I18N.t('open') + ' ' + hit.userData.name : '';
     tip.classList.toggle('on', !!hit);
   }
@@ -571,24 +782,26 @@ function frame(){
     c.lookAt(camera.position);
     c.rotateY(Math.sin(t * 0.9 + c.userData.phase) * 0.35 * (1 - c.userData.hover));
   });
+
   extras.forEach((m, i) => {
-    const u = m.userData;
-    const k = reduce ? 0 : 1;
+    const u = m.userData; const k = reduce ? 0 : 1;
     m.position.set(
       u.base.x + look.x * 0.12 * (i % 2 ? 1 : -1),
       u.base.y + Math.sin(t * u.speed + u.phase) * 0.12 * k + (1 - intro) * -1.5,
-      u.base.z);
+      u.base.z
+    );
     m.rotation.x += (0.004 * u.speed + u.kick * 0.35) * k;
     m.rotation.y += (0.006 * u.speed + u.kick * 0.5) * k;
     u.kick *= 0.96;
     m.scale.setScalar(intro * (1 + (m === hoverAny ? 0.12 : 0)));
   });
-  stage.rotation.y += (look.x * 0.08 - stage.rotation.y) * 0.04;
 
+  stage.rotation.y += (look.x * 0.08 - stage.rotation.y) * 0.04;
   renderer.render(scene, camera);
 }
 frame();
 </script>
+
 <script type="module">
 /* ---------- 3D-модели в разделах: один холст, рисуется только видимое ---------- */
 import * as THREE from 'three';
@@ -597,6 +810,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const canvas = document.getElementById('models');
 const slots = [...document.querySelectorAll('.model')];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true }); }
 catch { canvas.remove(); throw new Error('WebGL недоступен'); }
@@ -616,24 +830,31 @@ const cobalt = new THREE.MeshPhysicalMaterial({ color:0x2438f5, metalness:0.5, r
 const orange = new THREE.MeshPhysicalMaterial({ color:0xff6b00, metalness:0.2, roughness:0.25, clearcoat:1 });
 const black  = new THREE.MeshPhysicalMaterial({ color:0x111214, metalness:0.1, roughness:0.4, clearcoat:1, clearcoatRoughness:0.2 });
 const gloss  = c => new THREE.MeshPhysicalMaterial({ color:c, roughness:0.25, clearcoat:1 });
-const wireMat   = new THREE.LineBasicMaterial({ color:0x8a8f98 });
-const trailMat  = new THREE.LineDashedMaterial({ color:0x8a8f98, dashSize:0.08, gapSize:0.07 });
-const edgeMat   = new THREE.LineBasicMaterial({ color:0xa9afb9 });
-const chatMat   = new THREE.MeshPhysicalMaterial({ color:0x2438f5, metalness:0.35, roughness:0.2, clearcoat:1, clearcoatRoughness:0.1 });
-const dotMat    = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:0.3, clearcoat:1 });
+const wireMat  = new THREE.LineBasicMaterial({ color:0x8a8f98 });
+const trailMat = new THREE.LineDashedMaterial({ color:0x8a8f98, dashSize:0.08, gapSize:0.07 });
+const edgeMat  = new THREE.LineBasicMaterial({ color:0xa9afb9 });
+const chatMat  = new THREE.MeshPhysicalMaterial({ color:0x2438f5, metalness:0.35, roughness:0.2, clearcoat:1, clearcoatRoughness:0.1 });
+const dotMat   = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:0.3, clearcoat:1 });
 const LED = { online:0x1faf5a, idle:0xe8a317, dnd:0xe5383b, offline:0x8a8f98 };
-const ledMat    = new THREE.MeshPhysicalMaterial({ color:LED.offline, emissive:LED.offline, emissiveIntensity:0.6, roughness:0.2, clearcoat:1 });
+const ledMat = new THREE.MeshPhysicalMaterial({ color:LED.offline, emissive:LED.offline, emissiveIntensity:0.6, roughness:0.2, clearcoat:1 });
 const setLed = st => { const c = LED[st] ?? LED.offline; ledMat.color.set(c); ledMat.emissive.set(c); };
-setLed(window.DC_STATUS); addEventListener('dcstatus', e => setLed(e.detail));
+setLed(window.DC_STATUS);
+addEventListener('dcstatus', e => setLed(e.detail));
 
 const BUILD = {
   // бумажный самолётик — «напиши мне»
   plane(){
     const g = new THREE.Group();
     const v = (x, y, z) => new THREE.Vector3(x, y, z);
-    const N = v(1.25, 0, 0), T = v(-0.95, 0.02, 0), K = v(-0.95, -0.34, 0), L = v(-0.95, 0.42, 0.78), R = v(-0.95, 0.42, -0.78);
-    const mk = pts => { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(q => [q.x, q.y, q.z]), 3)); g2.computeVertexNormals(); return g2; };
-    const wingsGeo = mk([N, L, T, N, T, R]);
+    const N = v(1.25, 0, 0), T = v(-0.95, 0.02, 0), K = v(-0.95, -0.34, 0),
+          L = v(-0.95, 0.42, 0.78), R = v(-0.95, 0.42, -0.78);
+    const mk = pts => {
+      const g2 = new THREE.BufferGeometry();
+      g2.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(q => [q.x, q.y, q.z]), 3));
+      g2.computeVertexNormals();
+      return g2;
+    };
+    const wingsGeo = mk([N, L, T,  N, T, R]);
     const keelGeo  = mk([N, T, K]);
     const paper = new THREE.MeshPhysicalMaterial({ color:0xf4f6fa, roughness:0.55, metalness:0, iridescence:0.5, iridescenceIOR:1.3, clearcoat:0.3, side:THREE.DoubleSide, flatShading:true });
     const keelMat = new THREE.MeshPhysicalMaterial({ color:0x2438f5, roughness:0.35, metalness:0.2, clearcoat:0.6, side:THREE.DoubleSide, flatShading:true });
@@ -652,6 +873,7 @@ const BUILD = {
     g.userData.tick = t => { body.rotation.x = fold.rotation.x = Math.sin(t * 1.3) * 0.08; };
     return g;
   },
+
   // пиксельные кубики — проект
   cubes(){
     const g = new THREE.Group(), geo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
@@ -660,6 +882,7 @@ const BUILD = {
     g.rotation.set(0.6, 0.7, 0);
     return g;
   },
+
   // каркас — проект, который ещё в работе
   wire(){
     const g = new THREE.Group();
@@ -667,31 +890,47 @@ const BUILD = {
     g.scale.setScalar(0.78);
     return g;
   },
+
   // облачко сообщения — Discord-статус
   chat(){
     const g = new THREE.Group();
     const w = 1.5, h = 1.0, r = 0.32;
     const sh = new THREE.Shape();
     sh.moveTo(-w/2 + r, -h/2);
-    sh.lineTo(-0.15, -h/2); sh.lineTo(-0.42, -h/2 - 0.32); sh.lineTo(-0.38, -h/2);   // хвостик
-    sh.lineTo(w/2 - r, -h/2); sh.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + r);
-    sh.lineTo(w/2, h/2 - r);  sh.quadraticCurveTo(w/2, h/2, w/2 - r, h/2);
-    sh.lineTo(-w/2 + r, h/2); sh.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - r);
-    sh.lineTo(-w/2, -h/2 + r); sh.quadraticCurveTo(-w/2, -h/2, -w/2 + r, -h/2);
+    sh.lineTo(-0.15, -h/2);
+    sh.lineTo(-0.42, -h/2 - 0.32);
+    sh.lineTo(-0.38, -h/2); // хвостик
+    sh.lineTo(w/2 - r, -h/2);
+    sh.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + r);
+    sh.lineTo(w/2, h/2 - r);
+    sh.quadraticCurveTo(w/2, h/2, w/2 - r, h/2);
+    sh.lineTo(-w/2 + r, h/2);
+    sh.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - r);
+    sh.lineTo(-w/2, -h/2 + r);
+    sh.quadraticCurveTo(-w/2, -h/2, -w/2 + r, -h/2);
     const geo = new THREE.ExtrudeGeometry(sh, { depth:0.18, bevelEnabled:true, bevelThickness:0.1, bevelSize:0.08, bevelSegments:10, curveSegments:32 });
     geo.translate(0, 0, -0.09);
     const bubble = new THREE.Mesh(geo, chatMat);
     const F = 0.19;
-    const dots = [-0.32, 0, 0.32].map(x => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 24), dotMat); d.scale.z = 0.6; d.position.set(x, 0, F); return d; });
+    const dots = [-0.32, 0, 0.32].map(x => {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 24), dotMat);
+      d.scale.z = 0.6; d.position.set(x, 0, F);
+      return d;
+    });
     // индикатор статуса
     const ringGeo = new THREE.TorusGeometry(0.2, 0.05, 20, 64);
-    const ring = new THREE.Mesh(ringGeo, chrome); ring.position.set(w/2 - 0.05, h/2 - 0.05, F);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.16, 40, 32), ledMat); led.position.copy(ring.position);
+    const ring = new THREE.Mesh(ringGeo, chrome);
+    ring.position.set(w/2 - 0.05, h/2 - 0.05, F);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.16, 40, 32), ledMat);
+    led.position.copy(ring.position);
     g.add(bubble, ...dots, ring, led);
     g.scale.setScalar(1.15);
     g.rotation.set(0.25, -0.35, 0.04);
     g.userData.tick = t => {
-      dots.forEach((d, i) => { const k = Math.max(0, Math.sin(t * 5 - i * 0.9)); d.position.z = F + k * 0.08; d.position.y = k * 0.06; });
+      dots.forEach((d, i) => {
+        const k = Math.max(0, Math.sin(t * 5 - i * 0.9));
+        d.position.z = F + k * 0.08; d.position.y = k * 0.06;
+      });
       ledMat.emissiveIntensity = 0.55 + Math.sin(t * 2.4) * 0.25;
     };
     return g;
@@ -699,25 +938,38 @@ const BUILD = {
 };
 
 const views = slots.map((el, i) => {
-  const scene = new THREE.Scene(); scene.environment = envTex;
-  const light = new THREE.DirectionalLight(0xffffff, 1.3); light.position.set(3, 5, 4); scene.add(light);
-  const cam = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 50); cam.position.set(0, 0, 5.2);
-  const obj = BUILD[el.dataset.model](); scene.add(obj);
-  const v = { el, scene, cam, obj, base:obj.rotation.clone(), tx:0, ty:0, cx:0, cy:0, spin:0, boost:0, cb:0, ph:i * 1.9, vis:false, sway:['plane','chat'].includes(el.dataset.model) };
+  const scene = new THREE.Scene();
+  scene.environment = envTex;
+  const light = new THREE.DirectionalLight(0xffffff, 1.3);
+  light.position.set(3, 5, 4);
+  scene.add(light);
+  const cam = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 50);
+  cam.position.set(0, 0, 5.2);
+  const obj = BUILD[el.dataset.model]();
+  scene.add(obj);
+  const v = { el, scene, cam, obj, base:obj.rotation.clone(), tx:0, ty:0, cx:0, cy:0, spin:0, boost:0, cb:0, ph:i * 1.9, vis:false,
+              sway:['plane','chat'].includes(el.dataset.model) };
   return v;
 });
+
 function applyTheme(){
   const dark = document.documentElement.dataset.theme === 'dark';
   trailMat.color.set(dark ? 0x6b707a : 0x8a8f98);
   wireMat.color.set(dark ? 0x6b707a : 0x8a8f98);
   renderer.toneMappingExposure = dark ? 1.1 : 1;
 }
-applyTheme(); addEventListener('themechange', applyTheme);
-const io = new IntersectionObserver(es => es.forEach(e => { const v = views.find(x => x.el === e.target); if (v) v.vis = e.isIntersecting; }));
+applyTheme();
+addEventListener('themechange', applyTheme);
+
+const io = new IntersectionObserver(es => es.forEach(e => {
+  const v = views.find(x => x.el === e.target);
+  if (v) v.vis = e.isIntersecting;
+}));
 slots.forEach(s => io.observe(s));
 
 function resize(){ renderer.setSize(innerWidth, innerHeight, false); }
-resize(); addEventListener('resize', resize);
+resize();
+addEventListener('resize', resize);
 
 const clock = new THREE.Clock();
 let drawn = false;
@@ -725,14 +977,22 @@ function frame(){
   requestAnimationFrame(frame);
   const t = clock.getElapsedTime();
   const live = views.filter(v => v.vis);
-  if (!live.length){ if (drawn){ renderer.setScissorTest(false); renderer.clear(); drawn = false; } return; }
-  renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true); drawn = true;
+  if (!live.length){
+    if (drawn){ renderer.setScissorTest(false); renderer.clear(); drawn = false; }
+    return;
+  }
+  renderer.setScissorTest(false);
+  renderer.clear();
+  renderer.setScissorTest(true);
+  drawn = true;
   live.forEach(v => {
     const r = v.el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
     const y = innerHeight - r.bottom;
-    renderer.setViewport(r.left, y, r.width, r.height); renderer.setScissor(r.left, y, r.width, r.height);
-    v.cam.aspect = r.width / r.height; v.cam.updateProjectionMatrix();
+    renderer.setViewport(r.left, y, r.width, r.height);
+    renderer.setScissor(r.left, y, r.width, r.height);
+    v.cam.aspect = r.width / r.height;
+    v.cam.updateProjectionMatrix();
     if (!reduce){
       // спокойное движение само по себе, курсор не влияет
       if (v.sway) v.obj.rotation.y = v.base.y + Math.sin(t * 0.5 + v.ph) * 0.4;
