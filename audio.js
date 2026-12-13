@@ -16,7 +16,7 @@ export function createAudio(state,changed,count){
     media.src=trackSource(0)
     media.load()
   }
-  let track=0,desired=true,ctx,analyser,data,gain,attempt=0,volume=.42
+  let track=0,desired=true,ctx,analyser,data,gain,windGain,stormGain,attempt=0,volume=.42
   media.volume=volume
   function notify(){state.playing=!media.paused&&!media.ended;changed()}
   function meter(){
@@ -35,6 +35,25 @@ export function createAudio(state,changed,count){
       data=new Uint8Array(analyser.frequencyBinCount)
       gain=ctx.createGain();gain.gain.value=volume
       source.connect(analyser).connect(gain).connect(ctx.destination)
+      const length=ctx.sampleRate*5,buffer=ctx.createBuffer(1,length,ctx.sampleRate),samples=buffer.getChannelData(0)
+      let brown=0
+      for(let i=0;i<length;i++){brown=(brown+.025*(Math.random()*2-1))/1.025;samples[i]=brown*3.2}
+      const noise=ctx.createBufferSource()
+      noise.buffer=buffer;noise.loop=true
+      const filter=ctx.createBiquadFilter()
+      filter.type='lowpass';filter.frequency.value=480;filter.Q.value=.55
+      const slow=ctx.createOscillator(),breath=ctx.createGain(),wind=ctx.createGain()
+      slow.type='sine';slow.frequency.value=.075;breath.gain.value=.18;wind.gain.value=.016
+      slow.connect(breath).connect(wind.gain)
+      noise.connect(filter).connect(wind).connect(ctx.destination)
+      noise.start();slow.start()
+      windGain=wind.gain
+      const high=ctx.createBiquadFilter(),blow=ctx.createGain(),gale=ctx.createGain()
+      high.type='bandpass';high.frequency.value=1250;high.Q.value=.45
+      blow.gain.value=.028;gale.gain.value=0
+      noise.connect(high).connect(gale).connect(ctx.destination)
+      gale.gain.value=0
+      stormGain=gale.gain
       media.volume=1
     }
   }
@@ -146,6 +165,11 @@ export function createAudio(state,changed,count){
         const level=Math.max(state.levels[offset],state.levels[offset+1],state.levels[offset+2])
         bar.style.setProperty('--level',(.25+1.15*level).toFixed(2))
       })
+    }
+    if(ctx&&windGain&&stormGain&&ctx.state==='running'){
+      const now=ctx.currentTime,alpine=Math.max(0,Math.min(1,(state.travel-.12)/.5))
+      windGain.setTargetAtTime(.016+alpine*.004,now,.55)
+      stormGain.setTargetAtTime(alpine*.003,now,1.4)
     }
     return state.levels[3]
   }
