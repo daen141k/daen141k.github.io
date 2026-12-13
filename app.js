@@ -1,5 +1,5 @@
 import {createScene} from './scene.js?v=21'
-import {createAudio} from './audio.js?v=21'
+import {createAudio} from './audio.js?v=22'
 import {connectDiscord} from './discord.js'
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
