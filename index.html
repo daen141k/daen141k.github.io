@@ -10,12 +10,17 @@
   <title>daen141kk — Северная станция</title>
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/unbounded-latin.woff2">
-  <link rel="stylesheet" href="style.css?v=18">
-  <script type="module" src="app.js?v=18"></script>
+  <link rel="stylesheet" href="style.css?v=20">
+  <script type="module" src="app.js?v=20"></script>
 </head>
 <body>
-  <audio id="player" src="assets/music/Gymnopedie%20No%201.mp3" preload="auto" autoplay playsinline></audio>
-  <script>document.getElementById('player').volume=.42</script>
+  <div id="entry">
+    <img src="assets/mark.svg" alt="" width="58" height="51">
+    <div id="entry-loading" role="status" aria-label="Загрузка"></div>
+    <button id="entry-start" type="button" hidden>Нажмите, чтобы продолжить</button>
+  </div>
+  <noscript><style>#entry{display:none}</style></noscript>
+  <audio id="player" preload="auto" playsinline></audio>
   <div id="world" aria-hidden="true">
     <canvas id="ocean"></canvas>
     <canvas id="weather"></canvas>
@@ -51,7 +56,7 @@
     </section>
     <section class="frame project" inert aria-labelledby="project">
       <span class="caption kicker" data-i="work">Проект 01 / Белая мгла</span>
-      <div class="timepiece"><h2 id="project">17:83</h2><div id="elapsed" aria-hidden="true"><span>12</span> / 83<i></i></div></div>
+      <div class="timepiece"><h2 id="project">17:83</h2><div id="elapsed" aria-hidden="true"><span>12</span> / 83<svg viewBox="0 0 83 12" preserveAspectRatio="none"><path id="second-marks"/><path id="second-hand"/></svg></div></div>
       <p data-i="story">На этом перевале в минуте 83 секунды. Зажми циферблат, чтобы замерло время.</p>
       <button id="inspect" class="caption action" aria-pressed="false"><span data-i="mechanism">Механизм</span><i aria-hidden="true">+</i></button>
       <a class="action caption" href="https://daen141k.github.io/17-83/" target="_blank" rel="noopener"><span data-i="launch">Открыть проект</span><i class="icon up-right"></i></a>

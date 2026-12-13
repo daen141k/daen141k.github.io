@@ -331,7 +331,7 @@ function chapter(p) {
     if(i%10===0 && i!==80) {
       p.box(...polar(2.102,a),.105,.198,.06,.061,bright,a,.012)
       p.box(...polar(2.102,a),.137,.173,.036,.007,i?ink:vermilion,a,.002)
-    } else p.box(...polar(2.185,a),.088,.072,.012,.014,ink,a,0)
+    } else p.box(...polar(2.213,a),.095,i===82?.118:.085,.018,.016,i===82?vermilion:ink,a,0)
   },PI/2)
   repeat(4,(a,i)=>{
     p.ring(2.478,2.54,-.007,.122,satin,.014,0,0,a,.13,10)
@@ -684,7 +684,7 @@ void main(){
   vec3 illumination=vec3(.377,.389,.405)+bounce*.318+vec3(1.,.994,.97)*(.103+.235*ndl)*shadow;
   vec3 porcelain=color*illumination;
   vec3 metalColor=color*(sqrt(chrome)*.86+.028+rough*.22+groove*.079);
-  metalColor*=mix(.51,1.,shadow);
+  metalColor*=mix(.45,1.,shadow);
   porcelain+=chrome*(fres*.18+.019)+shine*.11;
   vec3 col=mix(porcelain,metalColor,metal);
   float spec=max(dot(refl,source),0.);

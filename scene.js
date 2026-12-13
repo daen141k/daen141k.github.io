@@ -1,9 +1,9 @@
 import * as T from './assets/three.js'
-import {createMaterials} from './materials.js?v=18'
-import {clockTitle} from './digits.js?v=18'
-import {macroLens} from './lens.js?v=18'
-import {createWatch} from './watch.js?v=18'
-import {stationModel,landscape,cassetteDeck,harborSign,ridges} from './models.js?v=18'
+import {createMaterials} from './materials.js?v=20'
+import {clockTitle} from './digits.js?v=20'
+import {macroLens} from './lens.js?v=20'
+import {createWatch} from './watch.js?v=20'
+import {stationModel,landscape,cassetteDeck,harborSign,ridges} from './models.js?v=20'
 
 export function createScene(state){
   const canvas=document.querySelector('#ocean'),weather=document.querySelector('#weather')
@@ -450,7 +450,28 @@ export function createScene(state){
         total=frames=0
       }
     }
-    if(!reduce&&!state.paused)request()
+    if(state.entered&&!reduce&&!state.paused)request()
+  }
+  // Draw each lighting setup and both post-processing variants behind the entry
+  // screen. This uploads geometry, textures and framebuffer attachments up front.
+  request.warm=async ()=>{
+    cancelAnimationFrame(raf)
+    raf=0
+    try{
+      for(const [sceneIndex,travel,closeup,inspect] of [[0,0,0,false],[1,1,0,false],[1,1,0,true],[2,1,1,false]]){
+        await new Promise(resolve=>requestAnimationFrame(resolve))
+        Object.assign(state,{scene:sceneIndex,travel,closeup,inspect})
+        inspection=Number(inspect)
+        last=0
+        render(performance.now())
+      }
+    }finally{
+      Object.assign(state,{scene:0,travel:0,closeup:0,inspect:false})
+      inspection=0
+      last=0
+      lastMirror=lastShadow=-1
+      render(performance.now())
+    }
   }
   function request(){if(!raf)raf=requestAnimationFrame(render)}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=0;request()}})

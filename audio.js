@@ -1,10 +1,21 @@
-// The file is already loading before WebGL starts. Keep automatic start separate
-// from explicit pause so that navigation can never unmute a paused track.
 const tracks=['Gymnopedie No 1','Gymnopedie No 2','Gymnopedie No 3','Long Note Two']
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 export function createAudio(state,changed,count){
   const media=document.querySelector('#player')
   const scrub=document.querySelector('#seek'), pos=document.querySelector('#position'),end=document.querySelector('#duration')
+  const cachedTracks=new Map()
+  const trackSource=index=>cachedTracks.get(index)??('assets/music/'+encodeURIComponent(tracks[index])+'.mp3')
+  async function preload(){
+    const signal=AbortSignal.timeout(22000)
+    await Promise.allSettled(tracks.map(async (name,index)=>{
+      const response=await fetch(trackSource(index),{signal})
+      if(!response.ok)throw new Error(`Track unavailable: ${name}`)
+      const file=await response.blob()
+      cachedTracks.set(index,URL.createObjectURL(file))
+    }))
+    media.src=trackSource(0)
+    media.load()
+  }
   let track=0,desired=true,ctx,analyser,data,gain,attempt=0,volume=.42
   media.volume=volume
   function notify(){state.playing=!media.paused&&!media.ended;changed()}
@@ -29,7 +40,7 @@ export function createAudio(state,changed,count){
   }
   async function start(){
     const token=++attempt
-    if(!desired||document.hidden)return
+    if(!state.entered||!desired||document.hidden)return
     try{
       await media.play()
       if(token!==attempt||!desired)return
@@ -55,7 +66,7 @@ export function createAudio(state,changed,count){
     resetSeek()
     track=index;desired=true;state.audioError=false
     meter()
-    media.src='assets/music/'+tracks[track]+'.mp3'
+    media.src=trackSource(track)
     progress();start();changed()
   }
   function paintTime(seconds,length){
@@ -76,7 +87,7 @@ export function createAudio(state,changed,count){
     if(!Number.isFinite(length)){dragging=false;return}
     const wasPlaying=!media.paused
     const buffered=media.seekable.length&&media.seekable.end(media.seekable.length-1)
-    if(!localAudio&&(buffered<length-.5||['localhost','127.0.0.1'].includes(location.hostname))){
+    if(!cachedTracks.has(track)&&!localAudio&&(buffered<length-.5||['localhost','127.0.0.1'].includes(location.hostname))){
       try{
         loading??=fetch(media.src).then(r=>{if(!r.ok)throw Error();return r.blob()})
         const file=await loading
@@ -107,7 +118,7 @@ export function createAudio(state,changed,count){
   media.onerror=()=>{state.audioError=true;notify()}
   function wake(e){
     if(e.target.closest?.('#sound,#play,#next,#prev,#unlock,#object,.tape'))return
-    if(!desired||state.audioError)return
+    if(!state.entered||!desired||state.audioError)return
     meter()
     if(media.paused)start()
   }
@@ -147,7 +158,7 @@ export function createAudio(state,changed,count){
     progress()
     notify()
   }
-  return {toggle,change,start,stop,get index(){return track},set volume(v){
+  return {toggle,change,start,stop,preload,get index(){return track},set volume(v){
     volume=v
     if(gain)gain.gain.setTargetAtTime(v,ctx.currentTime,.024)
     else media.volume=v

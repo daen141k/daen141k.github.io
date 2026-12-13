@@ -1,6 +1,6 @@
 import * as T from './assets/three.js'
-import {marks} from './marks.js?v=18'
-import {outlines} from './outlines.js?v=18'
+import {marks} from './marks.js?v=20'
+import {outlines} from './outlines.js?v=20'
 
 const tau=Math.PI*2
 const iron=[.104,.126,.139,1],silver=[.59,.66,.68,1],steel=[.29,.34,.36,1]

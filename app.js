@@ -1,5 +1,5 @@
-import {createScene} from './scene.js?v=18'
-import {createAudio} from './audio.js?v=18'
+import {createScene} from './scene.js?v=20'
+import {createAudio} from './audio.js?v=20'
 import {connectDiscord} from './discord.js'
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
@@ -36,7 +36,7 @@ const words={
 }
 let english=(get('lang')||navigator.language).toLowerCase().startsWith('en')
 const t=k=>words[k]?.[Number(english)]??k
-const state={closeup:0,freeze:false,travel:0,track:0,scene:0,inspect:false,hold:0,paused:false,playing:false,
+const state={closeup:0,freeze:false,travel:0,track:0,scene:0,inspect:false,hold:0,paused:false,playing:false,entered:false,
   reduced:get('motion')?get('motion')==='reduced':matchMedia('(prefers-reduced-motion: reduce)').matches}
 let light=get('theme')==='light',unlocked=get('signal141')==='1'
 let panel='links',busy=false,closing=false
@@ -374,7 +374,9 @@ function inspect(active){
   request()
 }
 $('#inspect').onclick=()=>inspect(!state.inspect)
-const count=$('#elapsed span'),tick=$('#elapsed i'),title=$('.project .kicker')
+const count=$('#elapsed span'),tick=$('#second-hand'),title=$('.project .kicker')
+$('#second-marks').setAttribute('d',Array.from({length:83},(_,i)=>
+  `M${i+.5} 0v${i%10===0||i===82?9:5}`).join(' '))
 let lastTick=-1
 state.progress=(phase,sec,hold)=>{
   const mode=hold>.66?'frozen':phase>.5?'inside':'work'
@@ -382,14 +384,14 @@ state.progress=(phase,sec,hold)=>{
   if(phase>.35&&lastTick!==Math.floor(sec)){
     lastTick=Math.floor(sec)
     count.textContent=String(lastTick).padStart(2,'0')
-    tick.style.setProperty('--pos',(lastTick+.5)/83*100+'%')
+    tick.setAttribute('d',`M${lastTick+.5} 0v12`)
   }
   frames[1].style.setProperty('--peek',smooth(Math.max(0,Math.min(1,(phase-.28)*2.1))))
 }
 const smooth=v=>v*v*(3-2*v)
 function go(index){
   closeContact()
-  if(busy||drawer.open||index<0||index>2||index===state.scene)return
+  if(!state.entered||busy||drawer.open||index<0||index>2||index===state.scene)return
   release()
   inspect(false)
   busy=true
@@ -509,7 +511,7 @@ tuner.onclick=e=>{
 addEventListener('blur',release)
 addEventListener('keydown',e=>{
   if(e.key==='Escape'&&state.inspect&&!drawer.open){inspect(false);return}
-  if(drawer.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return
+  if(!state.entered||drawer.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return
   const keys={ArrowUp:state.scene-1,ArrowLeft:state.scene-1,PageUp:state.scene-1,ArrowDown:state.scene+1,ArrowRight:state.scene+1,PageDown:state.scene+1,Home:0,End:2}
   if(Object.hasOwn(keys,e.key)){e.preventDefault();go(keys[e.key])}
   if(e.code==='Space'&&(e.target===tuner||e.target===document.body)&&state.scene===0){
@@ -518,5 +520,27 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>{if(e.code==='Space')release()})
 language()
-audio.start()
-document.fonts.ready.then(()=>{if(!busy&&state.scene===0)titleIn(frames[0])})
+const entry=$('#entry'),enter=$('#entry-start'),indicator=$('#entry-loading')
+const siteControls=all('header,main,footer,.steps,#tune')
+siteControls.forEach(control=>{control.inert=true})
+enter.textContent=english?'Press to continue':enter.textContent
+indicator.setAttribute('aria-label',english?'Loading':'Загрузка')
+const fonts=Promise.all(['unbounded','onest','ibm-plex-mono'].map(family=>
+  document.fonts.load(`400 16px ${family}`,'ABC АБВ 17:83')
+))
+Promise.allSettled([fonts, request.warm?.(), audio.preload()]).then(()=>{
+  indicator.hidden=true
+  enter.hidden=false
+  enter.focus({preventScroll:true})
+})
+enter.onclick=()=>{
+  state.entered=true
+  audio.start()
+  siteControls.forEach(control=>{control.inert=false})
+  if(enter.matches(':focus-visible'))$('header .home').focus({preventScroll:true})
+  else enter.blur()
+  entry.classList.add('is-leaving')
+  setTimeout(()=>entry.remove(),state.reduced?0:340)
+  titleIn(frames[0])
+  request()
+}

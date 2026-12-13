@@ -131,7 +131,8 @@ export function createMaterials(){
         vec3 rock=mix(slate,frost,ice)*(.76+.41*strata-.4*cracks+.34*(fractures-.44));
         float cloud=fbm(face*vec2(.049,.24)+vec2(t*.012,paint.r));
         float valley=1.-smoothstep(1.,13.+5.*paint.r,pos.y+6.*(cloud-.46));
-        float mist=clamp(.06+.125*paint.r+.18*smoothstep(65.,205.,dist)+valley*.48,.0,.93);
+        float bank=smoothstep(.35,.68,cloud)*valley;
+        float mist=clamp(.06+.125*paint.r+.18*smoothstep(65.,205.,dist)+valley*.4+bank*.17,.0,.93);
         vec3 haze=mix(vec3(.335,.441,.52),vec3(.6,.69,.79),travel);
         haze+=.18*(cloud-.45)+.1*storm;
         gl_FragColor=vec4(mix(rock,haze,mist),1.);return;
@@ -199,13 +200,13 @@ export function createMaterials(){
         float ao=length(max(abs(foot)-vec2(.100,.085),0.));
         snow*=.32+.68*smoothstep(.0,.032,ao);
         // Wind shears a fine sheet of spindrift across exposed snow.
+        float escarpment=smoothstep(5.,14.,obj.z+abs(obj.x)*.36);
         vec2 sweep=vec2(obj.x*.48+t*.69,obj.z*3.1+obj.y*1.9);
         float driftSnow=smoothstep(.55,.79,fbm(sweep+vec2(.55*hillNoise,.09*t)));
-        snow=mix(snow,vec3(.76,.87,.94),.17*driftSnow*ice);
+        snow=mix(snow,vec3(.76,.87,.94),(.13+.09*escarpment)*driftSnow*ice);
         float granular=noise(pos.xz*460.)-.5;
         float drift=fbm(pos.xz*vec2(24.,51.));
         snow+=(.078*granular+.168*(drift-.5))*ice*(1.-smoothstep(.5,3.,length(cameraPosition-pos)));
-        float escarpment=smoothstep(5.,14.,obj.z+abs(obj.x)*.36);
         float rift=fbm(vec2(.83*obj.x+.38*obj.y,.39*obj.y+.48*obj.z));
         float cracks=fbm(vec2(1.97*obj.x+.9*obj.y,obj.y*2.25+obj.z*1.1)+rift*4.);
         float ledge=smoothstep(.53,.76,n.y+1.05*(rift-.45)+.45*hillNoise+.8*(cracks-.47)-.1);
