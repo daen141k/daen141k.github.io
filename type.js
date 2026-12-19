@@ -1,5 +1,5 @@
 import * as T from './assets/three.js'
-import {outlines} from './outlines.js?v=26'
+import {outlines} from './outlines.js?v=29'
 
 // One set of actual bevelled outlines. The HTML heading stays in the flow
 // for text layout, screen readers and browsers without a WebGL context.
@@ -14,7 +14,7 @@ export function makeWordmark(scene,uniforms){
     paths.push(...path.toShapes(false))
   }
   const geo=new T.ExtrudeGeometry(paths,{
-    depth:7.8,curveSegments:12,bevelSegments:3,bevelSize:.74,bevelThickness:.92
+    depth:6.7,curveSegments:12,bevelSegments:3,bevelSize:.74,bevelThickness:.92
   })
   geo.center()
   geo.computeBoundingBox()
@@ -86,7 +86,7 @@ export function makeWordmark(scene,uniforms){
   new ResizeObserver(place).observe(name)
   return {place,mesh:logo,update(route){
     const mobile=paper.value===1
-    opacity.value=1-T.MathUtils.smoothstep(route,mobile?.008:.016,mobile?.058:.074)
+    opacity.value=1-T.MathUtils.smoothstep(route,mobile?.005:.009,mobile?.039:.048)
     logo.visible=opacity.value>.001
   }}
 }

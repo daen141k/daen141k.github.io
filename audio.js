@@ -27,7 +27,38 @@ export function createAudio(state,changed){
       analyser.smoothingTimeConstant=.83
       data=new Uint8Array(analyser.frequencyBinCount)
       gain=ctx.createGain();gain.gain.value=volume
-      source.connect(analyser).connect(gain).connect(ctx.destination)
+      // Keep tempo and the centre image fixed. Only a short filtered
+      // reflection follows the card, and only while the camera is moving.
+      const shelf=ctx.createBiquadFilter()
+      shelf.type='highshelf'
+      shelf.frequency.value=3000
+      source.connect(analyser).connect(shelf).connect(gain).connect(ctx.destination)
+      const band=ctx.createBiquadFilter(),echo=ctx.createDelay(.25),send=ctx.createGain()
+      band.type='bandpass'
+      band.frequency.value=1450
+      band.Q.value=.49
+      echo.delayTime.value=.12
+      send.gain.value=0
+      const pan=ctx.createStereoPanner?.()
+      analyser.connect(band).connect(echo).connect(send)
+      if(pan)send.connect(pan).connect(gain)
+      else send.connect(gain)
+      let previous=0,lastTime=0,moving=false
+      state.mixFlight=()=>{
+        const now=ctx.currentTime,dt=now-lastTime
+        const velocity=(state.position-previous)/Math.max(dt,.009)
+        previous=state.position;lastTime=now
+        const strength=state.reduced||!state.playing||dt>.15?0:Math.min(1,Math.abs(velocity)*3.6)
+        if(!moving&&strength<.01)return
+        moving=strength>=.01
+        const slide=state.passage
+        const rim=Math.sin(Math.PI*state.slide)**2
+        const depth=(moving?strength:0)*(1-slide*.76*(1-rim))
+        const glide=(p,v)=>p.setTargetAtTime(v,now,moving?.045:.115)
+        glide(shelf.gain,-depth*(3.25+1.9*state.aperture))
+        glide(send.gain,.165*depth)
+        if(pan)glide(pan.pan,slide*Math.sin(2*Math.PI*state.slide)*-.79)
+      }
       const length=ctx.sampleRate*24,buffer=ctx.createBuffer(1,length,ctx.sampleRate),samples=buffer.getChannelData(0)
       let brown=0
       for(let i=0;i<length;i++){brown=(brown+.07*(Math.random()*2-1))/1.07;samples[i]=brown*1.35}
@@ -85,6 +116,7 @@ export function createAudio(state,changed){
   let lastMeter=0
   state.levels=new Float32Array(24)
   state.sample=()=>{
+    state.mixFlight?.()
     if(analyser&&state.playing)analyser.getByteFrequencyData(data)
     for(let i=0;i<24;i++){
       const bin=Math.round(1+i*.7+i*i*.066)

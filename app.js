@@ -1,7 +1,7 @@
-import {bindJourney} from './journey.js?v=26'
-import {createScene} from './scene.js?v=26'
-import {createAudio} from './audio.js?v=26'
-import {connectDiscord} from './discord.js?v=26'
+import {bindJourney} from './journey.js?v=29'
+import {createScene} from './scene.js?v=29'
+import {createAudio} from './audio.js?v=29'
+import {connectDiscord} from './discord.js?v=29'
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement, drawer=$('#drawer'), frames=all('.frame')
@@ -33,7 +33,7 @@ const words={
 }
 let english=(get('lang')||navigator.language).toLowerCase().startsWith('en')
 const t=k=>words[k]?.[Number(english)]??k
-const state={route:0,aperture:0,closeup:0,freeze:false,travel:0,slide:0,scene:0,inspect:false,paused:false,playing:false,entered:false,
+const state={position:0,route:0,passage:0,unseal:0,aperture:0,freeze:false,travel:0,slide:0,scene:0,inspect:false,paused:false,playing:false,entered:false,
   reduced:get('motion')?get('motion')==='reduced':matchMedia('(prefers-reduced-motion: reduce)').matches}
 let light=get('theme')==='light'
 let panel='links',closing=false
@@ -46,9 +46,11 @@ const accounts=[
   ['FunPay','8174060','https://funpay.com/users/8174060/'],
   ['guns.lol','daen141kk','https://guns.lol/daen141kk'],
 ]
-const passes=accounts.map(([name,handle,url])=>{
+const projectLink=$('.launch').href
+const passes=[...accounts,['17:83','daen141kk',projectLink]].map(([name,handle,url])=>{
   const link=document.createElement('a')
   link.className='social-pass'
+  if(url===projectLink)link.dataset.dial=''
   link.href=url
   link.target='_blank'
   link.rel='noopener'
@@ -202,8 +204,8 @@ function paintNav(){
     if(Number(el.dataset.scene??el.dataset.jump)===state.scene)el.setAttribute('aria-current','page')
     else el.removeAttribute('aria-current')
   })
-  $('#scroll span').textContent=t(state.route>=state.end-.002?'return':'scroll')
-  $('#scroll i').className='icon '+(state.route>=state.end-.002?'up':'down')
+  $('#scroll span').textContent=t(state.position>=state.end-.002?'return':'scroll')
+  $('#scroll i').className='icon '+(state.position>=state.end-.002?'up':'down')
   $('#scroll').setAttribute('aria-label',$('#scroll span').textContent)
   request()
 }
@@ -215,7 +217,7 @@ function fullState(){
 }
 function language(){
   root.lang=english?'en':'ru'
-  $('#announce').textContent=t(['profile','projects','social'][state.scene])
+  $('#announce').textContent=t(['profile','social','projects'][state.scene])
   document.title='daen141kk'
   $('.language').setAttribute('aria-label',english?'Переключить на русский':'Switch to English')
   all('[data-i]').forEach(el=>{
@@ -275,7 +277,7 @@ $('#second-marks').setAttribute('d',Array.from({length:83},(_,i)=>
   `M${i+.5} 0v${i%10===0||i===82?9:5}`).join(' '))
 let lastTick=-1
 state.progress=(sec,hold)=>{
-  frames[1].classList.toggle('held',hold>.2)
+  frames[2].classList.toggle('held',hold>.2)
   if(lastTick!==Math.floor(sec)){
     lastTick=Math.floor(sec)
     count.textContent=String(lastTick).padStart(2,'0')
@@ -290,22 +292,22 @@ addEventListener('pointerdown',e=>{
 })
 for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>state.freeze=false)
 addEventListener('keydown',e=>{
-  if(e.code==='Space'&&state.scene===1&&!drawer.open&&!e.target.closest('button,a,input')){
+  if(e.code==='Space'&&state.scene===2&&!drawer.open&&!e.target.closest('button,a,input')){
     e.preventDefault();state.freeze=true
   }
 })
 addEventListener('keyup',e=>{if(e.code==='Space')state.freeze=false})
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&state.inspect&&!drawer.open){go(1);return}
+  if(e.key==='Escape'&&state.inspect&&!drawer.open){go(2);return}
   if(!state.entered||drawer.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return
-  if(state.scene===2&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','PageDown','PageUp'].includes(e.key)){
+  if(state.scene===1&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','PageDown','PageUp'].includes(e.key)){
     e.preventDefault()
     state.nextPass(['ArrowRight','ArrowDown','PageDown'].includes(e.key)?1:-1)
     return
   }
   const keys={ArrowUp:state.scene-1,ArrowLeft:state.scene-1,PageUp:state.scene-1,ArrowDown:state.scene+1,ArrowRight:state.scene+1,PageDown:state.scene+1,Home:0,End:2}
-  if(Object.hasOwn(keys,e.key)){e.preventDefault();if(e.key==='End')state.goEnd();else go(keys[e.key])}
-  if(e.code==='Space'&&state.scene===2&&e.target===document.body){
+  if(Object.hasOwn(keys,e.key)){e.preventDefault();if(e.key==='End')state.goEnd();else state.step(keys[e.key]-state.scene)}
+  if(e.code==='Space'&&state.scene===1&&e.target===document.body){
     e.preventDefault()
     if(!e.repeat)audio.toggle()
   }

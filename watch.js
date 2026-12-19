@@ -1,4 +1,4 @@
-import {transit} from './materials.js?v=26'
+import {transit} from './materials.js?v=29'
 // Adapted from daen141k/17-83, src/geometry.ts, movement.ts, field.ts and studio.ts.
 import { CanvasTexture, DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, ShaderMaterial, MathUtils, Path, PlaneGeometry, AdditiveBlending } from './assets/three.js'
 import {

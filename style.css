@@ -94,7 +94,7 @@ main{position:absolute;inset:0;pointer-events:none;overflow:clip}
 .reduced .wave i{transform:none}
 .home img{width:clamp(34px,3vw,56px)}
 .menu i{height:1.5px;width:28px}
-nav,.caption,.language{font:500 clamp(13px,1vw,17px)/1.3 onest,sans-serif;letter-spacing:-.01em;text-transform:none}
+nav,.caption,.language{font:500 clamp(13.5px,1.04vw,17.5px)/1.3 onest,sans-serif;letter-spacing:-.029em;text-transform:none}
 nav button,.language span,.language em{color:inherit}
 .language span,.language em{opacity:.7}
 :lang(ru) .language span:first-child,:lang(en) .language span:last-child{opacity:1}
@@ -112,15 +112,15 @@ footer .tools{gap:20px;margin-left:auto}
 @media (min-aspect-ratio:1001/1000){
  .ready .profile,.no-gl .profile{color:#1a141d}
 }
-#name{font:400 min(7.43vw,15vh)/1.055 var(--title);letter-spacing:-.04em;margin-left:-.035em;color:inherit;white-space:nowrap;user-select:none}
-.profile.frame .shortcuts{margin:clamp(0px,.6vh,12px) 0 0 .14vw;display:flex;justify-content:flex-start;gap:clamp(20px,2.77vw,56px)}
-.profile .shortcuts a{position:relative;width:auto;gap:.45em;font:500 clamp(14px,1.23vw,22px)/1 onest,sans-serif;letter-spacing:-.018em;color:inherit}
+#name{transform:scale(.875,1.125);transform-origin:left center;-webkit-text-stroke:.035em currentColor;font:400 min(7.43vw,15vh)/1.055 var(--title);letter-spacing:-.04em;margin-left:-.035em;color:inherit;white-space:nowrap;user-select:none}
+.profile.frame .shortcuts{margin:clamp(0px,.6vh,12px) 0 0 .14vw;display:flex;justify-content:flex-start;gap:clamp(17px,2.14vw,42px)}
+.profile .shortcuts a{position:relative;width:auto;gap:.45em;font:500 clamp(14px,1.23vw,22px)/1 onest,sans-serif;letter-spacing:-.028em;color:inherit}
 .shortcuts .icon.up-right{width:.9em;height:.9em}
 .shortcuts a:after{content:'';position:absolute;inset:auto 0 18%;height:1px;transform:scaleX(0);background:currentColor;transform-origin:left;transition:transform .34s var(--soft)}
 .shortcuts a:is(:hover,[aria-expanded=true]):after{transform:none}
 .shortcuts a:is(:hover,[aria-expanded=true]) i{transform:translate(2px,-2px)}
 .ready #name{color:transparent}
-.profile .shortcuts{clip-path:inset(0 0 calc((1 - var(--reveal,1))*115%) -6px)}
+.profile .shortcuts{transform:translateY(calc((1 - var(--reveal,1))*-12px))}
 #entry{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:26px;background:#09171e;color:#f4f6f7;transition:opacity .32s ease}
 #entry.is-leaving{opacity:0;pointer-events:none}
 #entry-loading{width:20px;height:20px;border:1px solid #76909c;border-top-color:var(--signal);border-radius:50%;animation:entry-spin .8s linear infinite}
@@ -204,8 +204,15 @@ footer .tools{gap:20px;margin-left:auto}
 .no-gl .social-pass{display:none}
 .no-gl .social-pass[data-selected]{
  display:flex;transform:translate(-50%,-50%);flex-direction:column;
- width:min(80vw,400px);height:auto;padding:36px 0;background:var(--ink)
+ width:min(80vw,400px);height:auto;padding:36px 0;background:#1e1f23;border:1.5px solid var(--tint,#eda25c);border-radius:16px;color:#faf8f3
 }
+.no-gl .social-pass:nth-child(1){--tint:#1cb8ff}
+.no-gl .social-pass:nth-child(2){--tint:#c2d6e8}
+.no-gl .social-pass:nth-child(3){--tint:#2669ff}
+.no-gl .social-pass:nth-child(4){--tint:#736bff}
+.no-gl .social-pass:nth-child(5){--tint:#fc363b}
+.no-gl .social-pass:nth-child(6){--tint:#0d94fa}
+.no-gl .social-pass:nth-child(7){--tint:#c263ff}
 .no-gl .social-pass>*{visibility:visible}
 .no-gl .social-pass b{font:400 28px var(--title)}
 
@@ -346,8 +353,8 @@ noscript{position:fixed;bottom:12%;left:7%}
  #shade{background:linear-gradient(#090c245e,transparent 22%,transparent 61%,#13091b24 71%,#100917b8)}
  #shade:before,#shade:after{background:linear-gradient(#130b194d,transparent 15%,transparent 38%,#140d1bd1 58%,#120c1be5 90%)}
  .profile.frame{left:var(--edge);top:72%;color:var(--paper)}
- #name{font-size:min(13.45vw,12vh)}
- .profile.frame .shortcuts{justify-content:space-between;margin:5px auto 0;gap:0}
+ #name{font-size:min(13.45vw,12vh);transform:scale(.92,1.135)}
+ .profile.frame .shortcuts{justify-content:space-between;width:97%;margin:7px 0 0;gap:0}
  .profile .shortcuts a{gap:.22em;font-size:clamp(12px,3.34vw,19px)}
  .profile .shortcuts .icon.up-right{width:.84em;height:.84em}
  #scroll{left:53%}
@@ -405,4 +412,21 @@ noscript{position:fixed;bottom:12%;left:7%}
 @media(max-height:500px){
  .pass-nav{top:80%;font-size:13px}
  .pass-nav i{width:17px}
+}
+
+.social-pass[hidden]{display:none}
+
+/* Narrow display lettering. Keep target sizes independent of the visible ink. */
+nav button,.language span,.caption span,.shortcuts span,.pass-nav span,.sheet .line b{
+ -webkit-text-stroke:.013em currentColor;letter-spacing:-.013em
+}
+nav button,.shortcuts span,.pass-nav span,.sheet .line b{transform:scale(.952,1.045)}
+.sheet .line b,.shortcuts span{transform-origin:left center}
+.sheet .line b{display:block}
+.sheet h2,#contactTitle,.no-gl .social-pass b{
+ transform-origin:left center;transform:scale(.87,1.075);-webkit-text-stroke:.036em currentColor
+}
+#elapsed span{display:inline-block;transform:scale(.93,1.07);transform-origin:left center;-webkit-text-stroke:.025em currentColor}
+@media(max-aspect-ratio:1/1){
+ .profile.frame .shortcuts{margin-top:9px}
 }

@@ -25,19 +25,22 @@ export function clockTitle(element,state){
   function wordmark(x, y, width, amount, t, hold) {
     if (amount !== 1 || !painted) {
       c.clearRect(0, 0, title.width, title.height)
-      c.fillStyle = '#fff3e1'
+      c.fillStyle = c.strokeStyle = '#fff3e1'
+      c.lineJoin = 'round'
+      c.lineWidth = 2.5
       for (let i = 0; i < 5; i++) {
         const progress = s(amount, i * 0.062, 0.752 + i * 0.062)
         const dy = (1 - progress) * (i % 2 ? -1 : 1) * 107
         c.setTransform(3, 0, 0, 3, 3 * [6, 79, 190, 225, 341][i], 12 + dy * 3)
         c.globalAlpha = progress
+        c.stroke(shapes[i])
         c.fill(shapes[i], 'evenodd')
       }
       c.resetTransform()
       painted = amount === 1
     }
     g.save()
-    const h = (width * 354) / 1368
+    const h = 394
     const slice = hold * 0.026
     g.shadowBlur = 15
     g.shadowColor = '#ff974624'
@@ -57,7 +60,7 @@ export function clockTitle(element,state){
     const amount=1
     if(stable&&amount===1&&!hold)return
     g.clearRect(0,0,1550,420)
-    wordmark(91,33,1368,amount,t,hold)
+    wordmark(91,13,1210,amount,t,hold)
     stable=amount===1&&!hold
   }
 }

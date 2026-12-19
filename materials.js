@@ -62,26 +62,37 @@ float shade(vec3 point,vec3 normal){
 }
 `
 export function createMaterials(){
-  const u={wakes:{value:Array.from({length:6},()=>new T.Vector4(0,0,-10,0))},
+  const u={aperture:{value:new T.Vector4(0,0,1,1)},attach:{value:0},wakes:{value:Array.from({length:6},()=>new T.Vector4(0,0,-10,0))},
     eclipse:{value:0},heliostat:{value:new T.Vector3()},closeFocus:{value:0},opening:{value:0},freeze:{value:0},travel:{value:0},drift:{value:new T.Vector2()},cut:{value:0},t:{value:0},sound:{value:0},station:{value:0},
     focus:{value:new T.Vector2()},mouse:{value:new T.Vector2()},screen:{value:new T.Vector2()},mirror:{value:null},
     mirrorMatrix:{value:new T.Matrix4()},occlusion:{value:null},texel:{value:1/2048},lightSpace:{value:new T.Matrix4()}}
   const shader=(vertexShader,fragmentShader,opts={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader:noise+fragmentShader,...opts})
   const sky=shader(`
+    varying vec2 ndc;
     varying vec3 direction;
     void main(){
+      ndc=position.xy;
       vec4 view=inverse(projectionMatrix)*vec4(position.xy,1.,1.);
       direction=view.xyz*mat3(viewMatrix);
       gl_Position=vec4(position.xy,.99999,1.);
     }
   `,`
     varying vec3 direction;
+    varying vec2 ndc;
+    uniform vec4 aperture;
+    uniform float attach;
     void main(){
       vec3 ray=normalize(direction);
       float y=ray.y;
       vec2 p=vec2(atan(-ray.x,-ray.z)-.48,y);
       vec3 source=normalize(heliostat-cameraPosition);
       vec3 e=eclipseShape(ray);
+      if(attach>0. && cameraPosition.y>0.){
+        vec2 point=(ndc-aperture.xy)/aperture.zw;
+        vec2 offset=vec2(2.14,.24182)*(1.-smoothstep(.0,.8,eclipse));
+        float moon=length(point-offset)-1.-2.*smoothstep(.78,.99,eclipse);
+        e=mix(e,vec3(point,moon),attach);
+      }
       float d=distance(ray,source);
       float radius=length(e.xy);
       float blur=max(.0001,fwidth(radius)*.82);
@@ -106,7 +117,7 @@ export function createMaterials(){
       c+=vec3(1.,.66,.35)*.12*smoothstep(.52,.67,body)*(1.-smoothstep(.56,.66,body));
       // Cloud filaments catch the last rim of daylight. The horizon
       // remains backlit at totality, well below the projected dial.
-      float dusk=smoothstep(.22,.91,travel);
+      float dusk=max(smoothstep(.22,.91,travel),.79*station);
       float bands=exp(-max(0.,y)*7.1);
       vec3 umbra=mix(vec3(.067,.043,.092),vec3(.69,.259,.175),bands);
       umbra+=vec3(.23,.083,.05)*exp(-abs(y-.083)*11.);
@@ -134,7 +145,8 @@ export function createMaterials(){
         c+=vec3(.172,.048,.009)*exp(-separation*2.7)*eclipseLight*(.72+sound*.4);
       }
       c+=vec3(.07,.056,.031)*exp(-separation*3.)*(1.-dusk);
-      if(station>1.5)c*=vec3(.73,.65,.76);
+      c+=station*(1.-eclipse)*vec3(.24,.079,.014)*exp(-2.6*separation);
+      c*=mix(vec3(1.),vec3(.89,.82,.91),station*(1.-eclipse)*(1.-disk));
       c+=freeze*vec3(.102,.043,.029);
       gl_FragColor=vec4(c+.027*(hash(gl_FragCoord.xy)-.5),1.);
     }
@@ -201,7 +213,7 @@ export function createMaterials(){
         layer+=vec3(.07,.043,.059)*(strata-.56+fractures*.32);
         layer+=vec3(.129,.066,.028)*exp(-abs(atan(-pos.x,-pos.z)-.58)*5.);
         layer=mix(layer,vec3(.989,.522,.312),range*.26*mist);
-        vec3 land=mix(layer,mix(duskRock,haze,mist*.73),smoothstep(.22,.95,travel));
+        vec3 land=mix(layer,mix(duskRock,haze,mist*.73),max(smoothstep(.22,.95,travel),station*.78));
         float low=1.-smoothstep(-2.,6.,pos.y);
         gl_FragColor=vec4(mix(land,vec3(.11,.062,.105),low*smoothstep(.55,.79,travel)),1.);return;
       }
@@ -284,10 +296,10 @@ export function createMaterials(){
       c+=vec3(.238,.127,.072)*max(0.,dot(wake,vec2(.34,.86)));
       c+=vec3(.028,.021,.036)*(hash(gl_FragCoord.xy)-.5);
       c=mix(c,vec3(.343,.176,.198),.46*farSea);
-      c=mix(c,vec3(.063,.036,.081)+reflection*.36,smoothstep(.24,.82,travel));
+      c=mix(c,vec3(.063,.036,.081)+reflection*.36,max(smoothstep(.24,.82,travel),station*.81));
       if(screen.y>=screen.x)c*=.46;
       float fade=1.-smoothstep(42.,123.,dist);
-      gl_FragColor=vec4(c,fade*(station>1.5?1.:1.-smoothstep(.48,.76,travel)));
+      gl_FragColor=vec4(c,fade*(1.-smoothstep(.48,.76,travel)));
     }
   `,{transparent:true,depthWrite:false})
   // A low bank of windblown mist between the two shores.

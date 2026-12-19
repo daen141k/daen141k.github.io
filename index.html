@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#141119">
   <meta name="description" content="daen141kk — соцсети, проект «17:83» и ссылки.">
   <meta property="og:title" content="daen141kk">
-  <meta property="og:description" content="daen141kk · 17:83 · Соцсети">
+  <meta property="og:description" content="daen141kk · Соцсети · 17:83">
   <title>daen141kk</title>
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/unbounded-latin.woff2">
-  <link rel="stylesheet" href="style.css?v=26">
-  <script type="module" src="app.js?v=26"></script>
+  <link rel="stylesheet" href="style.css?v=29">
+  <script type="module" src="app.js?v=29"></script>
 </head>
 <body>
   <div id="entry">
@@ -30,8 +30,8 @@
     <button class="home" data-scene="0" aria-label="daen141kk"><img src="assets/mark.svg" alt="" width="58" height="51"></button>
     <nav aria-label="Навигация" data-label="navigation">
       <button data-scene="0" data-i="profile" aria-current="page">Профиль</button>
-      <button data-scene="1" data-i="projects">17:83</button>
-      <button data-scene="2" data-i="social">Соцсети</button>
+      <button data-scene="1" data-i="social">Соцсети</button>
+      <button data-scene="2" data-i="projects">17:83</button>
     </nav>
     <div class="tools">
       <button class="language" aria-label="Switch to English"><span>RU</span><em>/</em><span>EN</span></button>
@@ -48,6 +48,14 @@
         <a aria-label="Discord" href="https://discord.com/users/925441374000660490" target="_blank" rel="noopener"><span>Discord</span><i class="icon up-right" aria-hidden="true"></i></a>
       </div>
     </section>
+    <section class="frame socials" inert data-label="social" aria-label="Соцсети">
+      <div id="passes"></div>
+      <div class="pass-nav">
+        <button id="previous" data-label="prev" aria-label="Предыдущий профиль"><i class="icon down"></i></button>
+        <a id="current" target="_blank" rel="noopener" aria-live="polite"><span></span><i class="icon up-right" aria-hidden="true"></i></a>
+        <button id="following" data-label="next" aria-label="Следующий профиль"><i class="icon down"></i></button>
+      </div>
+    </section>
     <section class="frame project" inert aria-labelledby="project">
       <div class="project-name">
         <h2 id="project">17:83</h2>
@@ -60,14 +68,6 @@
         <button id="inspect" class="caption action" aria-pressed="false"><span data-i="mechanism">Механизм</span><i aria-hidden="true">+</i></button>
       </div>
       <span id="hold-note" data-i="hold">Зажми, чтобы остановить</span>
-    </section>
-    <section class="frame socials" inert data-label="social" aria-label="Соцсети">
-      <div id="passes"></div>
-      <div class="pass-nav">
-        <button id="previous" data-label="prev" aria-label="Предыдущий профиль"><i class="icon down"></i></button>
-        <a id="current" target="_blank" rel="noopener" aria-live="polite"><span></span><i class="icon up-right" aria-hidden="true"></i></a>
-        <button id="following" data-label="next" aria-label="Следующий профиль"><i class="icon down"></i></button>
-      </div>
     </section>
   </main>
   <footer>
@@ -82,7 +82,7 @@
       <button id="full" aria-label="На весь экран" data-label="full"><i class="icon full"></i></button>
     </div>
   </footer>
-  <input id="route" type="range" min="0" max="1608" value="0" data-label="path" aria-label="Прокрутка">
+  <input id="route" type="range" min="0" max="1610" value="0" data-label="path" aria-label="Прокрутка">
   <section id="contact" role="dialog" aria-labelledby="contactTitle" hidden>
     <div class="contact-skin">
       <div class="contact-bar caption">
@@ -108,8 +108,8 @@
       <div id="links">
         <div class="mobile-links caption">
           <button data-jump="0" data-i="profile">Профиль</button>
-          <button data-jump="1" data-i="projects">17:83</button>
-          <button data-jump="2" data-i="social">Соцсети</button>
+          <button data-jump="1" data-i="social">Соцсети</button>
+          <button data-jump="2" data-i="projects">17:83</button>
         </div>
         <div id="directory"></div>
         <div class="extras">

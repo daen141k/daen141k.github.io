@@ -3,9 +3,10 @@ import * as T from './assets/three.js'
 // The front is printed once. Red encodes the raised mark, green the
 // lettering and blue the fine rules. All the light moves in object space.
 const ratio=.71
+// Anodised edges. The fourth component marks the split housing of the watch.
 const finishes=[
-  [.112,.101,.135,0], [.918,.819,.68,1], [.29,.204,.208,0],
-  [.676,.218,.088,0], [.18,.126,.184,0], [.817,.66,.468,1], [.126,.119,.149,0]
+  [.11,.72,1,0], [.76,.84,.91,0], [.15,.41,1,0], [.45,.42,1,0],
+  [.99,.21,.23,0], [.05,.58,.98,0], [.76,.39,1,0], [1,.455,.14,1]
 ]
 const identifiers={Lostik:'L',FunPay:'FP','guns.lol':'G'}
 async function print(link,index,total){
@@ -17,11 +18,20 @@ async function print(link,index,total){
   const monogram=()=>{
     ink.fillStyle='red'
     ink.textAlign='center'
+    ink.save()
+    ink.translate(384,625)
+    ink.scale(.82,1.06)
     ink.font='400 226px unbounded, sans-serif'
-    ink.fillText(glyph,384,618,316)
+    ink.lineJoin='round'
+    ink.lineWidth=7
+    ink.strokeStyle='red'
+    ink.strokeText(glyph,0,0,330)
+    ink.fillText(glyph,0,0,330)
+    ink.restore()
   }
-  if(identifiers[name])monogram()
-  else{
+  const dial=link.hasAttribute("data-dial")
+  if(!dial&&identifiers[name])monogram()
+  else if(!dial){
     try{
       const data=await fetch('assets/icons/'+name.toLowerCase()+'.svg')
       if(!data.ok)throw Error(data.status)
@@ -35,18 +45,36 @@ async function print(link,index,total){
   }
   ink.fillStyle='#00ff00'
   ink.textAlign='left'
+  function heading(value,x,y,width,sx,sy,weight){
+    ink.save()
+    ink.translate(x,y)
+    ink.scale(sx,sy)
+    ink.strokeStyle=ink.fillStyle
+    ink.lineJoin='round'
+    ink.lineWidth=weight
+    ink.strokeText(value,0,0,width)
+    ink.fillText(value,0,0,width)
+    ink.restore()
+  }
   ink.font='400 81px unbounded, sans-serif'
-  ink.fillText(name,52,134,555)
+  ink.letterSpacing='3.2px'
+  heading(name,54,137,575,.85,1.115,1.95)
+  ink.letterSpacing='0px'
   ink.font='400 42px ibm-plex-mono, monospace'
-  ink.fillText(handle,56,1000,470)
+  heading(handle,56,1001,470,.952,1.064,.95)
   ink.textAlign='right'
   ink.font='400 31px ibm-plex-mono, monospace'
-  ink.fillText(String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),704,997)
+  heading(String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),704,998,162,.95,1.065,1.1)
   ink.strokeStyle='#00ff00'
   ink.lineWidth=7
   ink.beginPath()
-  ink.moveTo(648,133);ink.lineTo(707,74);ink.lineTo(707,130)
-  ink.moveTo(707,74);ink.lineTo(651,74)
+  if(dial){
+    ink.moveTo(677,62);ink.lineTo(677,140)
+    ink.moveTo(647,110);ink.lineTo(677,140);ink.lineTo(707,110)
+  }else{
+    ink.moveTo(648,133);ink.lineTo(707,74);ink.lineTo(707,130)
+    ink.moveTo(707,74);ink.lineTo(651,74)
+  }
   ink.stroke()
   ink.fillStyle='#0000ff'
   ink.fillRect(56,198,656,2)
@@ -54,7 +82,7 @@ async function print(link,index,total){
   // 83 scale divisions follow the same spacing as the watch dial.
   ink.translate(384,540)
   for(let i=0;i<83;i++){
-    ink.fillRect(-1.6,-307,3.2,i%5===0?24:10)
+    ink.fillRect(-1.4,-303,2.8,i%5===0?21:8)
     ink.rotate(2*Math.PI/83)
   }
   const plate=new T.CanvasTexture(page)
@@ -75,7 +103,7 @@ const vertexShader=`
 const fragmentShader=`
   uniform vec4 enamel;
   uniform sampler2D ink;
-  uniform float focus,lift,beat,falloff,lettering;
+  uniform float focus,lift,beat,falloff,halfPlate,split;
   varying vec3 vLocal,norm,eye;
   float grain(vec2 p){
     vec3 n=fract(vec3(p.xyx)*.1031);
@@ -91,41 +119,62 @@ const fragmentShader=`
     vec3 stamp=texture2D(ink,uv).rgb;
     float angle=atan(p.y,p.x);
     float d=length(p);
-    float bright=enamel.a;
-    float scratch=grain(floor(p*vec2(102.,2900.)));
-    float rough=grain(floor(p*1800.));
+    if(halfPlate!=0. && p.y*halfPlate<0.)discard;
+    vec3 tint=enamel.rgb;
     float spec=pow(max(0.,1.-abs(r.x+.47*r.y+.31)),4.);
     float soft=pow(max(0.,1.-abs(r.y-.13)),4.);
     float plume=.5+.5*sin(r.x*5.2+r.y*3.+.15*sin(angle*2.));
-    vec3 light=vec3(1.,.823,.614);
-    vec3 paper=enamel.rgb*(.82+.15*soft+.06*scratch);
-    paper+=vec3(.118,.066,.042)*spec+.022*plume+(.041*rough-.02);
-    // Concentric lathe marks, with the pitch filtered at grazing angles.
-    float ring=abs(d-.238);
-    float stepSize=fwidth(d);
-    float groove=cos(d*1440.)*(1.-smoothstep(.0012,.0038,stepSize));
     float polish=pow(abs(cos(angle-r.x*2.4+r.y*.7)),7.);
-    float edge=1.-smoothstep(.023,.024+stepSize,ring);
-    vec3 metal=vec3(.52,.338,.239)+light*(.202*plume+.32*polish+.104*groove+.17*spec);
-    vec3 type=mix(vec3(.997,.929,.813),vec3(.091,.059,.089),bright);
-    vec3 c=paper;
-    c+=light*.047*groove*(1.-smoothstep(.19,.21,d));
-    c=mix(c,metal,edge*(.47+.41*polish));
-    c+=light*(.46+.33*spec)*exp(-abs(ring-.023)*580.);
-    c=mix(c,type,stamp.b*.62);
-    float rim=texture2D(ink,uv+vec2(.003,.004)).r-texture2D(ink,uv-vec2(.003,.004)).r;
+    float pixel=max(.00025,fwidth(d));
+    float cut=cos(d*1240.)*(1.-smoothstep(.0012,.0048,pixel));
+    // Graphite, a satin nickel dial and a narrow polished enamel inlay.
+    vec3 white=vec3(.973,.969,.95);
+    vec3 steel=vec3(.265,.276,.302)+.23*plume+.31*polish+.085*cut+.17*spec;
+    float grit=grain(floor(p*1640.))-.5;
+    float broad=.048*soft+.023*plume+.016*p.y;
+    vec3 c=vec3(.095,.1,.113)+broad+grit*.031+spec*.043;
+    float seat=1.-smoothstep(.242,.242+pixel,d);
+    c=mix(c,vec3(.074,.079,.092)+.024*cut+.044*plume+.022*spec+grit*.023,seat);
+    float ring=abs(d-.238);
+    float edge=1.-smoothstep(.006,.006+pixel,ring);
+    c=mix(c,steel*.68,edge);
+    c+=tint*(.48+.38*polish+.26*beat)*exp(-abs(d-.245)*470.);
+    c=mix(c,white,stamp.b*.42);
+    float rim=texture2D(ink,uv+vec2(.002,.003)).r-texture2D(ink,uv-vec2(.002,.003)).r;
     float shadow=texture2D(ink,uv+vec2(-.008,.011)).r;
-    vec3 foil=mix(vec3(.913,.793,.672),vec3(.18,.087,.073),bright);
-    foil+=light*(.14*plume+.21*spec+.22*polish+.054*scratch)*(.91-.65*bright);
-    c*=1.-.56*shadow;
+    vec3 foil=vec3(.699,.715,.736)+.14*plume+.18*spec+.10*polish+.045*grit;
+    c*=1.-.7*shadow;
     c=mix(c,foil,stamp.r);
-    c+=light*rim*.47;
-    c=mix(c,type,stamp.g*lettering);
-    c+=spec*light*(.041+lift*.092);
-    c+=exp(-abs(d-.263)*290.)*vec3(1.,.299,.051)*(.47+beat*.24+lift*.62);
-    if(vLocal.z<.0168)c=metal*(.38+.54*abs(n.y)+.4*spec);
-    c*=.644+.356*focus;
-    gl_FragColor=vec4(c*(1.-falloff*.36),1.);
+    c+=white*rim*.47;
+    c=mix(c,white,stamp.g*(1.-smoothstep(.0,.26,split)));
+    c+=spec*white*(.025+lift*.068);
+    vec2 corner=abs(p)-vec2(.323,.468);
+    float inset=.032-length(max(corner,vec2(0.)))-min(0.,max(corner.x,corner.y));
+    float aa=max(fwidth(inset),.0004);
+    float trace=1.-smoothstep(.0018,.0018+aa,abs(inset-.009));
+    float ribbon=pow(.5+.5*cos(angle*2.-r.x*4.+.55),6.);
+    vec3 edgeColour=tint*(.79+.16*focus+.16*beat+.25*lift)+(.26+.19*lift)*ribbon;
+    c+=tint*(.034+.033*lift)*exp(-abs(inset-.01)*56.);
+    c=mix(c,edgeColour,trace);
+    c+=.11*white*exp(-abs(inset-.017)*580.);
+    if(enamel.a>.5){
+      float latch=(1.-smoothstep(.001,.001+pixel,abs(p.y)))*step(.244,d);
+      c=mix(c,vec3(.035)+.32*tint*split,latch);
+      // A recessed, machined lip runs along both edges of the cut.
+      float seam=abs(p.y);
+      if(seam<.012&&d>.232){
+        float rail=exp(-abs(seam-.005)*390.);
+        c+=rail*steel*(.32+.54*split);
+        c+=tint*split*exp(-abs(seam-.002)*900.);
+      }
+      if(d<.229){
+        if(d<.219)discard;
+        c=vec3(.038,.039,.045)+steel*.48*exp(-abs(d-.222)*510.);
+      }
+    }
+    if(vLocal.z<.0168)c=(tint*.77+steel*.16)*(.54+.28*abs(n.y)+.27*spec);
+    c*=.81+.19*focus;
+    gl_FragColor=vec4(c*(1.-falloff*.4),1.);
   }`
 
 export function makePasses(renderer,links){
@@ -139,14 +188,22 @@ export function makePasses(renderer,links){
   path.lineTo(-w,h-b);path.quadraticCurveTo(-w,h,-w+b,h)
   const geometry=new T.ExtrudeGeometry(path,{depth:.014,bevelSize:.004,bevelThickness:.004,bevelSegments:4,curveSegments:9})
   const holder=document.querySelector('#passes')
+  const mount=new T.Object3D()
   const objects=links.map((link,i)=>{
     const uniforms={
       enamel:{value:new T.Vector4(...finishes[i])},ink:{value:null},
-      focus:{value:0},falloff:{value:0},lettering:{value:0},lift:{value:0},beat:{value:0}
+      focus:{value:0},falloff:{value:0},halfPlate:{value:0},split:{value:0},lift:{value:0},beat:{value:0}
     }
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms}))
     layer.add(mesh)
-    return {link,mesh,uniforms}
+    let lower
+    if(link.hasAttribute('data-dial')){
+      uniforms.halfPlate.value=1
+      const base={...uniforms,halfPlate:{value:-1}}
+      lower=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:base}))
+      layer.add(lower)
+    }
+    return {link,mesh,uniforms,lower}
   })
   const ready=Promise.all(['unbounded','ibm-plex-mono'].map(f=>document.fonts.load('400 42px '+f,'Telegram 017'))).catch(()=>{}).then(()=>
     Promise.all(objects.map(async({link,uniforms},i)=>{uniforms.ink.value=await print(link,i,objects.length)}))
@@ -194,39 +251,75 @@ export function makePasses(renderer,links){
     lens.updateProjectionMatrix()
     holder.style.perspective=depth+'px'
     holder.style.setProperty('--pass-size',unit+'px')
-    for(const {mesh} of objects)mesh.scale.setScalar(unit)
+    for(const {mesh,lower} of objects){mesh.scale.setScalar(unit);if(lower)lower.scale.setScalar(unit)}
   }
-  function render(w,h,state,reveal,x,y,t,dt){
+  const smooth=T.MathUtils.smoothstep
+  function layout(w,h,state,x,y,t,dt){
     if(w!==width||h!==height)resize(w,h)
-    const n=objects.length
-    const retreat=(1-reveal)*depth*.858
-    const origin=h*.042*reveal
-    for(const [i,{mesh,link,uniforms}] of objects.entries()){
-      // The visible profile and the keyboard/pointer target use the same
-      // perspective, rotation and centre. No screen-space hit rectangles.
-      const offset=T.MathUtils.euclideanModulo(i-state.slide+n*.5,n)-n*.5
+    const last=objects.length-1
+    const drift=state.reduced?0:t
+    const origin=h*.042,open=state.unseal
+    const split=smooth(open,.047,.55)
+    const align=smooth(open,0,.4)
+    const slide=state.slide
+    const reveal=smooth(slide,-1.12,-.02)
+    // A finite strip curves away from the lens. End margins bring the
+    // first and final faces inwards on wide screens without looping.
+    const inset=Math.max(0,(w-unit*.92)*.26)
+    const margin=inset*(smooth(slide,last-1.6,last)-1+smooth(slide,0,1.6))
+    const entry=(1-reveal)*(w*.63+unit*.68)
+    let watchVisible=false
+    for(const [i,{mesh,link,uniforms,lower}] of objects.entries()){
+      const offset=i-slide
       const d=Math.abs(offset)
-      const focus=Math.exp(-d*d*1.86)
+      const focus=Math.exp(-d*d*1.47)
+      const retreat=1-focus
       const hover=Number(link.matches(':hover,:focus-visible')&&!state.reduced&&!holder.classList.contains('dragging'))
       const lift=uniforms.lift.value=T.MathUtils.lerp(uniforms.lift.value,hover,1-Math.exp(-dt*9))
-      const pitch=(y-.5)*.177*focus+.008*Math.cos(t*.6+i)
-      const angle=Math.tanh(offset)*.38+(x-.5)*.218*focus
-      const roll=-.063*Math.tanh(offset)+.024*Math.sin(i*4+t*.38)+.184*(1-reveal)
-      const spacing=w<h?1.042:1.168
-      const side=ratio*unit*offset*(spacing+.082*d)
-      const altitude=origin+unit*(.034*lift-.048*d+.014*Math.sin(i*3+t*.76))
-      const z=retreat+unit*(.062*lift-.463*d)
+      const beat=state.reduced?0:state.levels[3]
+      const arc=Math.tanh(offset*1.16)
+      const pitch=((y-.5)*.167*focus+.013*Math.cos(drift*.6+i)-.059*retreat)*(1-align)
+      const angle=(-arc*.51+(x-.5)*.21*focus-.049*Math.cos(drift*.48+i))*(1-align)
+      const roll=(.048*arc+.016*Math.sin(i*4+drift*.38)+.088*(1-reveal))*(1-align)
+      const altitude=origin+unit*(.024*lift+.011*Math.sin(i*3+drift*.76)-.086*retreat-.039*arc)*(1-align)
+      const z=unit*(.075*lift+.009*beat)-depth*(.24*retreat+.074*d+.35*(1-reveal))
+      const gap=unit*(.658+.158/(1+.3*d)-.046*(1-smooth(w/h,.65,1.05)))
+      const lane=offset*gap+entry+margin*(1-align)-(lower?0:align*w*.72)
+      const side=lane*(1-z/depth)
+      const visible=Math.abs(lane)<w*.5+unit*.54
+      link.hidden=!visible
+      mesh.visible=visible
+      if(lower)lower.visible=visible
+      if(!visible){uniforms.lift.value=0;continue}
       mesh.rotation.set(pitch,angle,roll,'YXZ')
       mesh.position.set(side,altitude,z)
-      uniforms.lettering.value=T.MathUtils.smoothstep(reveal,.68,.911)
+      if(lower){
+        watchVisible=true
+        mount.position.copy(mesh.position)
+        mount.quaternion.copy(mesh.quaternion)
+        // The two halves leave the dial on its own spindle.
+        lower.position.copy(mesh.position)
+        lower.quaternion.copy(mesh.quaternion)
+        mesh.position.y+=split*h*.72
+        lower.position.y-=split*h*.72
+        mesh.rotation.z+=.105*split
+        lower.rotation.z-=.105*split
+      }
       uniforms.focus.value=focus
-      uniforms.falloff.value=T.MathUtils.smoothstep(d,.9,2.4)
-      uniforms.beat.value=state.levels[3]
+      uniforms.falloff.value=smooth(d,1.3,3.8)
+      uniforms.beat.value=beat
+      uniforms.split.value=split
       link.style.transform='translate(-50%,-50%) translate3d('+side+'px,'+(-altitude)+'px,'+z+'px) rotateY('+angle+'rad) rotateX('+(-pitch)+'rad) rotateZ('+(-roll)+'rad)'
-      link.style.zIndex=String(20-Math.round(d*5))
+      link.style.zIndex=String(100-Math.round(d*10))
     }
+    return watchVisible
+  }
+
+  function render(state,t){
+    const reveal=smooth(state.slide,-1.12,-.02)
+    const open=state.unseal
     const clear=renderer.autoClear
-    if(reveal>.65){
+    if(reveal>.2&&open<.28){
       renderer.getClearColor(clearColor)
       const alpha=renderer.getClearAlpha()
       renderer.setRenderTarget(mirror)
@@ -235,7 +328,7 @@ export function makePasses(renderer,links){
       renderer.setRenderTarget(null)
       renderer.setClearColor(clearColor,alpha)
       ripples.time.value=t
-      ripples.fade.value=T.MathUtils.smoothstep(reveal,.65,1)
+      ripples.fade.value=smooth(reveal,.2,1)*(1-smooth(open,0,.28))
       renderer.autoClear=false
       renderer.render(waterline,lens)
     }
@@ -244,5 +337,26 @@ export function makePasses(renderer,links){
     renderer.render(layer,lens)
     renderer.autoClear=clear
   }
-  return {ready,render}
+
+  // Put the observer in the dial's coordinate system, preserving the
+  // perspective of the plate. The last part of the move joins the lake camera.
+  const observer=new T.PerspectiveCamera()
+  const turn=new T.Quaternion(),north=new T.Vector3(0,1,0)
+  function dialView(camera,center,due,open){
+    const blend=smooth(open,.07,.87)
+    observer.copy(lens)
+    turn.copy(mount.quaternion).invert()
+    observer.quaternion.setFromAxisAngle(north,due).multiply(turn)
+    observer.position.subVectors(lens.position,mount.position).applyQuaternion(observer.quaternion)
+    observer.position.multiplyScalar(15.1/unit*(1-.14*smooth(open,0,.54))).add(center)
+    observer.position.lerp(camera.position,blend)
+    observer.quaternion.slerp(camera.quaternion,blend)
+    // Interpolate focal length, not field angle, through the change of lenses.
+    const a=observer.projectionMatrix.elements,b=camera.projectionMatrix.elements
+    for(const i of [0,5,8,9,10,14])a[i]+=blend*(b[i]-a[i])
+    observer.projectionMatrixInverse.copy(observer.projectionMatrix).invert()
+    observer.updateMatrixWorld()
+    return observer
+  }
+  return {ready,layout,render,dialView}
 }
