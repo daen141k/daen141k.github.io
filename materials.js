@@ -123,7 +123,7 @@ export function createMaterials(){
       c+=vec3(.07,.056,.031)*exp(-separation*3.)*(1.-dusk);
       c+=station*(1.-eclipse)*vec3(.24,.079,.014)*exp(-2.6*separation);
       c*=mix(vec3(1.),vec3(.89,.82,.91),station*(1.-eclipse)*(1.-disk));
-      c*=1.-.45*eclipse;
+      c*=1.-.14*eclipse;
       gl_FragColor=vec4(c+.027*(hash(gl_FragCoord.xy)-.5),1.);
     }
   `,{depthWrite:false,depthTest:false})

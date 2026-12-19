@@ -1,7 +1,7 @@
-import {bindJourney} from './journey.js?v=31'
-import {createScene} from './scene.js?v=31'
-import {createAudio} from './audio.js?v=31'
-import {connectDiscord} from './discord.js?v=31'
+import {bindJourney} from './journey.js?v=32'
+import {createScene} from './scene.js?v=32'
+import {createAudio} from './audio.js?v=32'
+import {connectDiscord} from './discord.js?v=32'
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement, drawer=$('#drawer'), frames=all('.frame')
@@ -12,7 +12,7 @@ const words={
   path:['Прокрутка','Scroll position'],
   profile:['Профиль','Profile'],projects:['Проекты','Projects'],social:['Соцсети','Socials'],
   navigation:['Разделы','Sections'],menu:['Меню','Menu'],all:['Все ссылки','All links'],
-  fluid:['Магнитная жидкость','Ferrofluid'],upcoming:['Следующий проект','Next project'],wip:['В работе','In progress'],
+  upcoming:['Следующий проект','Next project'],wip:['В работе','In progress'],
   launch:['Открыть проект','Open project'],
   now:['Активность','Activity'],prev:['Предыдущий профиль','Previous profile'],next:['Следующий профиль','Next profile'],
   error:['Запись недоступна','Track unavailable'],
@@ -32,7 +32,7 @@ const words={
 }
 let english=(get('lang')||navigator.language).toLowerCase().startsWith('en')
 const t=k=>words[k]?.[Number(english)]??k
-const state={position:0,route:0,passage:0,unseal:0,travel:0,slide:0,scene:0,paused:false,playing:false,entered:false,
+const state={position:0,route:0,passage:0,unseal:0,turn:0,studio:0,held:false,pulse:0,travel:0,slide:0,scene:0,paused:false,playing:false,entered:false,
   reduced:get('motion')?get('motion')==='reduced':matchMedia('(prefers-reduced-motion: reduce)').matches}
 let light=get('theme')==='light'
 let panel='links',closing=false
@@ -201,7 +201,7 @@ function paintNav(){
   root.dataset.view=state.scene
   frames.forEach((f,i)=>{f.inert=i!==state.scene||f.style.opacity==='0'})
   all('nav button, .mobile-links button').forEach(el=>{
-    if(Number(el.dataset.scene??el.dataset.jump)===state.scene)el.setAttribute('aria-current','page')
+    if(Number(el.dataset.scene??el.dataset.jump)===Math.min(state.scene,2))el.setAttribute('aria-current','page')
     else el.removeAttribute('aria-current')
   })
   $('#scroll span').textContent=t(state.position>=state.end-.002?'return':'scroll')
@@ -217,7 +217,7 @@ function fullState(){
 }
 function language(){
   root.lang=english?'en':'ru'
-  $('#announce').textContent=t(['profile','social','projects'][state.scene])
+  $('#announce').textContent=t(['profile','social','projects','wip'][state.scene])
   document.title='daen141kk'
   $('.language').setAttribute('aria-label',english?'Переключить на русский':'Switch to English')
   all('[data-i]').forEach(el=>{

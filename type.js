@@ -1,5 +1,5 @@
 import * as T from './assets/three.js'
-import {outlines} from './outlines.js?v=31'
+import {outlines} from './outlines.js?v=32'
 
 // One set of actual bevelled outlines. The HTML heading stays in the flow
 // for text layout, screen readers and browsers without a WebGL context.

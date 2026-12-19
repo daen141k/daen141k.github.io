@@ -5,8 +5,17 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
   const first=.2,interval=.125
   const stop=i=>first+interval*i
   const lastPass=passes.length-1,finalCard=stop(lastPass)
-  const end=state.end=finalCard+.35
-  const stops=[0,first,end]
+  const field=finalCard+.48,end=state.end=field+.27
+  const stops=[0,first,field,end]
+  const closestProject=x=>x<(finalCard+field)/2?finalCard:x<(field+end)/2?field:end
+  // A single short gesture advances one page. A longer drag can cross both.
+  function projectStop(from,x,dir){
+    if(x>field+.005&&from>=field-.005&&dir>0)return end
+    if(x<field-.005&&from<=field+.005&&dir<0)return finalCard
+    if(from<field-.005&&dir>0)return x>(field+end)/2?end:field
+    if(from>field+.005&&dir<0)return x<(finalCard+field)/2?finalCard:field
+    return closestProject(x)
+  }
   const nearest=x=>Math.min(lastPass,Math.max(0,Math.round((x-first)/interval)))
   const clamp=v=>Math.min(1,Math.max(0,v))
   const ramp=(x,a,b)=>smooth(clamp((x-a)/(b-a)))
@@ -39,10 +48,11 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
   select(0)
   function compose(x){
     here=state.position=x
-    const scene=x<first-.075?0:x<finalCard+.087?1:2
+    const scene=x<first-.075?0:x<finalCard+.087?1:x<(field+end)/2?2:3
     const slide=(x-first)/interval
     state.slide=Math.min(lastPass,slide)
-    state.unseal=clamp((x-finalCard)/.35)
+    state.unseal=clamp((x-finalCard)/(field-finalCard))
+    state.turn=clamp((x-field)/(end-field))
     select(nearest(x))
     const glide=clamp(slide/lastPass)
     const climb=state.unseal
@@ -53,22 +63,24 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
     if(scene!==state.scene){
       state.scene=scene
       paintNav()
-      $('#announce').textContent=t(['profile','social','projects'][scene])
+      $('#announce').textContent=t(['profile','social','projects','wip'][scene])
     }
-    const arrival=ramp(climb,.53,.9)
+    const arrival=ramp(climb,.57,.99)*(1-ramp(state.turn,0,.61))
+    const upcoming=ramp(state.turn,.38,1)
     const gallery=ramp(x,first-.078,first-.021)*(1-ramp(climb,0,.18))
 
-    const visibility=[1-ramp(route,.006,.04),gallery,arrival]
+    const visibility=[1-ramp(route,.006,.04),gallery,arrival,upcoming]
     frames.forEach((f,i)=>{
       const reveal=visibility[i]
-      const opacity=ramp(reveal,.04,.68)
+      const opacity=i>=2?reveal:ramp(reveal,.04,.68)
       f.style.opacity=opacity
       f.style.setProperty('--reveal',reveal)
       f.inert=opacity<.65
     })
-    const studio=ramp(climb,.21,.83)
+    const studio=state.studio=ramp(climb,0,1)
+    root.style.setProperty('--turn',state.turn)
     root.style.setProperty('--studio',studio)
-    root.classList.toggle('on-paper',studio>.54)
+    root.classList.toggle('on-paper',studio>.55)
     root.style.setProperty('--path',x/end)
     if(!rail.matches(':active')&&document.activeElement!==rail)rail.value=Math.round(x*1000)
     const up=x>end-.002
@@ -120,14 +132,16 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
     if(animate&&Math.abs(goal-here)>.002){
       speed=0
       const span=Math.abs(goal-here)
-      const duration=span<=.36?420+span*2820:Math.min(5300,1435+(span-.36)*4270)
+      const crossing=goal>finalCard&&here<field||here>finalCard&&goal<field
+      const duration=crossing&&span<.6?500+span*3300:
+        span<=.36?420+span*2820:Math.min(5300,1435+(span-.36)*4270)
       flight={from:here,start:performance.now(),duration}
       main.inert=true
     }
     if(!frameId)frameId=requestAnimationFrame(runFlight)
   }
   function go(i){
-    if(i<0||i>2)return
+    if(i<0||i>3)return
     moveTo(stops[i],true)
   }
   all('[data-jump]').forEach(el=>el.onclick=async()=>{await hide();go(Number(el.dataset.jump))})
@@ -147,7 +161,8 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
   state.step=dir=>{
     if(state.scene===1)advance(dir)
     else if(state.scene===0){if(dir>0)go(1)}
-    else moveTo(dir<0?finalCard:end,true)
+    else if(state.scene===2)moveTo(dir<0?finalCard:here<field-.002?field:end,true)
+    else moveTo(dir<0?field:end,true)
   }
   prev.onclick=()=>advance(-1)
   next.onclick=()=>advance(1)
@@ -181,8 +196,8 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
       settleTimer=setTimeout(()=>{
         if(!drawer.open&&!flight&&!swipe&&!drag){
           if(goal>finalCard+.092){
-            const reverse=wheelStart-goal>.014||goal<wheelStart&&wheelStart<end-.001
-            moveTo(reverse?finalCard:end,true)
+            const delta=goal-wheelStart
+            moveTo(projectStop(wheelStart,goal,Math.abs(delta)>.012?Math.sign(delta):0),true)
             return
           }
           let index=nearest(goal)
@@ -191,7 +206,7 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
           if(goal<first&&direction<0)index=-1
           if(goal>finalCard&&direction>0&&wheelStart>=finalCard-.025)index=lastPass+1
           if(index<0||index>lastPass){
-            moveTo(index<0?0:end,true)
+            moveTo(index<0?0:field,true)
           }else moveTo(stop(index),true)
         }
       },285)
@@ -264,25 +279,25 @@ export function bindJourney({state,frames,root,request,t,paintNav,hide,closeCont
       const d=swipe.horizontal?swipe.startX-swipe.x:swipe.startY-swipe.y
       if(reduced()&&Math.abs(d)>40)scrub(d)
       else if(!reduced()&&goal>finalCard+.092){
-        moveTo(d>45||(d>=-45&&goal>(finalCard+end)*.5)?end:finalCard,true)
+        moveTo(projectStop(swipe.from,goal,Math.abs(d)>45?Math.sign(d):0),true)
       }else if(!reduced()&&goal>=first-.085){
         let index=Math.round((goal-first)/interval)
         const start=Math.round((swipe.from-first)/interval)
         if(swipe.from>=first-.001&&swipe.from<=finalCard+.001&&index===start&&Math.abs(d)>55)index+=Math.sign(d)
-        moveTo(index<0?0:index>lastPass?end:stop(index),true)
+        moveTo(index<0?0:index>lastPass?field:stop(index),true)
       }
     }
     swipe=null
   },{passive:true})
   addEventListener('touchcancel',()=>{swipe=null})
   rail.onchange=()=>{
-    if(!reduced()&&goal>finalCard)moveTo(goal>(finalCard+end)/2?end:finalCard,true)
+    if(!reduced()&&goal>finalCard)moveTo(closestProject(goal),true)
     else if(!reduced()&&goal>=first-.06)moveTo(stop(nearest(goal)),true)
   }
   rail.oninput=()=>{
     const x=Number(rail.value)/1000
     if(!reduced()){moveTo(x);return}
-    moveTo(x<first/2?0:x>(finalCard+end)/2?end:stop(nearest(x)))
+    moveTo(x<first/2?0:x>finalCard?closestProject(x):stop(nearest(x)))
   }
   state.alignSection=()=>state.scene===1?moveTo(stop(selected)):go(state.scene)
   return go

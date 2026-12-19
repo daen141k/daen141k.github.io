@@ -1,10 +1,10 @@
-import {makeWordmark} from './type.js?v=31'
+import {makeWordmark} from './type.js?v=32'
 import * as T from './assets/three.js'
-import {createMaterials} from './materials.js?v=31'
-import {createField} from './field.js?v=31'
-import {stationModel,ridges} from './models.js?v=31'
+import {createMaterials} from './materials.js?v=32'
+import {createField} from './field.js?v=32'
+import {stationModel,ridges} from './models.js?v=32'
 
-import {makePasses} from './passes.js?v=31'
+import {makePasses} from './passes.js?v=32'
 
 export function createScene(state,links){
   const canvas=document.querySelector('#ocean'),weather=document.querySelector('#weather')
@@ -120,12 +120,15 @@ export function createScene(state,links){
     disturbWater(e,.43)
   },{passive:true})
   addEventListener('pointerdown',e=>{
-    if(e.pointerType==='touch'){mx=e.clientX/w;my=e.clientY/h;active=true}
+    if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input,#mixer,dialog'))return
+    mx=e.clientX/w;my=e.clientY/h;active=true
+    if(state.unseal>.55&&state.turn<.05){state.held=true;state.pulse=performance.now()+155}
     disturbWater(e,1)
   },{passive:true})
-  function reset(){active=false;mx=my=.5}
+  function reset(){active=state.held=false;state.pulse=0;mx=my=.5}
+  addEventListener('blur',reset)
   document.addEventListener('pointerleave',reset)
-  for(const name of ['pointerup','pointercancel'])addEventListener(name,e=>{if(e.pointerType==='touch')reset()})
+  for(const name of ['pointerup','pointercancel'])addEventListener(name,e=>{state.held=false;if(e.pointerType==='touch')reset()})
   function precipitation(dt,i,opacity){
     ctx.clearRect(0,0,w,h)
     if(state.reduced||i!==0&&opacity<.05)return
@@ -216,7 +219,7 @@ export function createScene(state,links){
     if(!reduce)elapsedWeather+=dt
     u.t.value=elapsedWeather;u.sound.value=state.sample?.()||0
     u.mouse.value.set(x,y);u.station.value=Math.max(passage,step(route,.11,.16))
-    u.eclipse.value=step(state.unseal,0,.22)
+    u.eclipse.value=step(state.slide,links.length-1.4,links.length-.95)
     const p=state.travel
     const through=Math.sin(Math.PI*p)
     u.travel.value=p
@@ -278,7 +281,7 @@ export function createScene(state,links){
     fog.visible=cut>.01
     u.cut.value=cut
     letters.update(route)
-    if(state.unseal<.83)renderer.render(scene,camera)
+    if(state.studio<1)renderer.render(scene,camera)
     if(source||state.unseal>0)field.prepare(w,h,state,source,time,dt,mx,my,active)
     if(gallery)passes.render(state,elapsedWeather)
     if(source||state.unseal>0)field.draw()
@@ -303,12 +306,12 @@ export function createScene(state,links){
     try{
       for(const [sceneIndex,travel,passage] of [[0,0,0],[1,.175,1],[1,.433,1],[2,1,0]]){
         await new Promise(resolve=>requestAnimationFrame(resolve))
-        Object.assign(state,{scene:sceneIndex,travel,passage,slide:travel===.433?links.length-1:0,unseal:travel===1?1:0,route:passage?.112:travel?.426:0})
+        Object.assign(state,{scene:sceneIndex,travel,passage,slide:travel===.433?links.length-1:0,studio:travel===1?1:0,unseal:travel===1?1:0,route:passage?.112:travel?.426:0})
         last=0
         render(performance.now())
       }
     }finally{
-      Object.assign(state,{scene:0,travel:0,passage:0,slide:0,unseal:0,route:0})
+      Object.assign(state,{scene:0,travel:0,passage:0,slide:0,studio:0,unseal:0,route:0})
       last=0
       lastMirror=lastShadow=-1
       render(performance.now())

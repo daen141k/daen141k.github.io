@@ -73,7 +73,7 @@ const vertexShader=`
 `
 const fragmentShader=`
   uniform sampler2D ink;
-  uniform float focus,lift,beat,falloff,halfPlate,split;
+  uniform float focus,lift,beat,falloff,halfPlate,split,edge;
   varying vec3 vLocal,norm,eye;
   float grain(vec2 p){
     vec3 n=fract(vec3(p.xyx)*.1031);
@@ -138,6 +138,8 @@ const fragmentShader=`
     c+=.085*white*exp(-abs(inset-.012)*580.);
     if(vLocal.z<.0168)c=(tint*.57+steel*.48)*(.42+.33*abs(n.y)+.35*spec);
     c*=.81+.19*focus;
+    // Ease the brightest engraved details away under the edge controls.
+    c*=mix(.32,1.,smoothstep(edge*.45,edge,gl_FragCoord.x));
     gl_FragColor=vec4(c*(1.-falloff*.4),1.);
   }`
 
@@ -156,7 +158,7 @@ export function makePasses(renderer,links){
   const objects=links.map((link,i)=>{
     const uniforms={
       ink:{value:null},
-      focus:{value:0},falloff:{value:0},halfPlate:{value:0},split:{value:0},lift:{value:0},beat:{value:0}
+      edge:{value:1},focus:{value:0},falloff:{value:0},halfPlate:{value:0},split:{value:0},lift:{value:0},beat:{value:0}
     }
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms}))
     layer.add(mesh)
@@ -270,6 +272,7 @@ export function makePasses(renderer,links){
         mesh.rotation.z+=.105*split
         lower.rotation.z-=.105*split
       }
+      uniforms.edge.value=w>h&&w>740&&h>490?Math.min(w*.116,215)*renderer.getPixelRatio():1
       uniforms.focus.value=focus
       uniforms.falloff.value=smooth(d,1.3,3.8)
       uniforms.beat.value=beat

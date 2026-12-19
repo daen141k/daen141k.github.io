@@ -136,6 +136,8 @@ export function createAudio(state,changed){
     if(document.hidden){attempt++;media.pause();ctx?.suspend()}
     else if(desired&&state.entered){meter();start()}
   })
+  const bars=panel.querySelectorAll('.meter b')
+  let lastMeter=0
   state.levels=new Float32Array(24)
   state.sample=()=>{
     state.mixFlight?.()
@@ -144,6 +146,14 @@ export function createAudio(state,changed){
       const bin=Math.round(1+i*.7+i*i*.066)
       const level=analyser&&state.playing?Math.max(0,(data[bin]-42)/195):0
       state.levels[i]+=(level-state.levels[i])*.28
+    }
+    const tick=performance.now()
+    if(tick-lastMeter>64&&state.playing&&!state.reduced){
+      lastMeter=tick
+      bars.forEach((bar,i)=>{
+        const strength=Math.min(1,state.levels[2+i*3]*1.4)
+        bar.style.transform='scaleY('+(.16+strength*(.84-.13*Math.abs(2-i))).toFixed(2)+')'
+      })
     }
     if(ctx&&windGain&&ctx.state==='running'){
       const now=ctx.currentTime,alpine=Math.max(0,Math.min(1,(state.travel-.12)/.5))
