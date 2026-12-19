@@ -9,7 +9,7 @@ function asset(a,key){
 }
 function text(el,tag,value){
   const node=document.createElement(tag)
-  node.textContent=value
+  node.textContent=String(value??'').replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D]/gu,'').trim()
   el.append(node)
   return node
 }
@@ -34,8 +34,7 @@ export function connectDiscord(t){
       if(avatar.src!==src)avatar.src=src
       avatar.onerror=()=>avatar.hidden=true
     }
-    const custom=data?.activities?.find(a=>a.type===4)
-    $('#dcState').textContent=user?[t(status),custom?.emoji?.name,custom?.state].filter(Boolean).join(' · '):t(data===undefined?'loading':'unavailable')
+    $('#dcState').textContent=user?t(status):t(data===undefined?'loading':'unavailable')
     box.replaceChildren()
     clocks=[]
     if(!user)return

@@ -46,8 +46,9 @@ export function macroLens(renderer,camera){
     if(power<.01){renderer.render(scene,camera);return}
     renderer.getDrawingBufferSize(size)
     film.setSize(size.x,size.y)
+    uniforms.limits.value.set(camera.near,camera.far)
     uniforms.texel.value.set(1/size.x,1/size.y)
-    uniforms.optics.value.set(deck>0?.77:6.25,deck>0?.66:2.7,power)
+    uniforms.optics.value.set(deck>0?.81:7.15,deck>0?.73:2.95,power)
     renderer.setRenderTarget(film)
     renderer.render(scene,camera)
     renderer.setRenderTarget(null)

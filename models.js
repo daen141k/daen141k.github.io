@@ -1,6 +1,4 @@
 import * as T from './assets/three.js'
-import {marks} from './marks.js?v=20'
-import {outlines} from './outlines.js?v=20'
 
 const tau=Math.PI*2
 const iron=[.104,.126,.139,1],silver=[.59,.66,.68,1],steel=[.29,.34,.36,1]
@@ -55,146 +53,130 @@ function batch(parent,material){
 }
 export function stationModel(material){
   const group=new T.Group()
-  const {box,arc,wire,drum,add,finishMesh}=batch(group,material)
-  const cy=5.72
-  // Foundation, retaining walls and access ramp.
-  box(0,.1,0,10.6,1.9,4.1,dark)
-  box(0,1.08,0,8.85,.58,3.54,stone)
-  box(0,1.43,0,7.36,.18,3.03,iron)
+  group.rotation.y=.27
+  const {box,wire,drum,add,finishMesh}=batch(group,material)
+  const slate=[.12,.13,.18,0],pine=[.022,.028,.05,0]
+  const oxide=[.71,.155,.087,1],warm=[1,.52,.205,2]
+  const floor=(x,z)=>{
+    const d=Math.hypot((x+.05)*.83,z*1.38)
+    const cliffs=.22*hill(x*2.7,z*2.2)+.066*hill(x*10,z*6)
+    return 1.98-Math.max(0,d-.77)*.51+Math.min(1,d*.9)*cliffs
+  }
+  // An uneven granite shoreline with a shallow shelf under the station.
+  const rock=new T.DodecahedronGeometry(1),tree=new T.ConeGeometry(1,1,6)
+  const coast=new T.PlaneGeometry(16,10,170,100).rotateX(-Math.PI/2)
+  const pos=coast.attributes.position
+  for(let i=0;i<pos.count;i++)pos.setY(i,floor(pos.getX(i),pos.getZ(i)))
+  coast.computeVertexNormals()
+  add(coast,slate)
+  for(let i=0;i<480;i++){
+    const a=rand()*tau,d=1+rand()*5.4,x=1.18*Math.cos(a)*d,z=.72*Math.sin(a)*d
+    const y=floor(x,z),r=.033+rand()**3*.49
+    if(y<-.3)continue
+    add(rock,rand()<.4?iron:slate,x,y-r*.36,z,.1+rand()*.31,rand(),.21,r*1.4,r*.86,r)
+  }
+  function fir(x,y,z,size){
+    box(x,y+size*.43,z,.021*size,size,.021*size,pine)
+    for(let j=0;j<4;j++){
+      const r=size*(.18-j*.032)
+      add(tree,pine,x,y+size*(.32+j*.18),z,0,x,.035*Math.sin(x*3),r,size*.45,r)
+    }
+  }
+  for(let i=0;i<570;i++){
+    const x=(rand()-.5)*12,z=(rand()-.5)*6.8,y=floor(x,z)
+    if(y<.03||Math.abs(x)<1.47||rand()<.21+.19*Math.sin(x*3))continue
+    fir(x,y-.07,z,.21+rand()**2*.87)
+  }
+  // Steel truss. Alternate bands, intermediate X bracing and maintenance landings.
+  const rod=new T.CylinderGeometry(1,1,1,6)
+  const axis=new T.Vector3(0,1,0),quat=new T.Quaternion(),angles=new T.Euler(0,0,0,'ZXY')
+  function beam(a,b,w,c){
+    const vector=new T.Vector3().subVectors(b,a),length=vector.length()
+    angles.setFromQuaternion(quat.setFromUnitVectors(axis,vector.normalize()),'ZXY')
+    add(rod,c,(a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5,angles.x,angles.y,angles.z,w,length,w)
+  }
+  const corner=(k,j)=>{
+    const r=.125+.61*(1-j/12)**1.5
+    return new T.Vector3((k===0||k===3?-1:1)*r,2.52+j*.589,(k<2?-1:1)*r)
+  }
+  for(let j=0;j<12;j++){
+    const c=j%4<2?oxide:steel
+    for(let k=0;k<4;k++){
+      const m=(k+1)%4,a=corner(k,j),b=corner(m,j),u=corner(k,j+1),v=corner(m,j+1)
+      beam(a,u,.029-j*.0007,c);beam(a,b,.021,c)
+      beam(a,v,.013,c)
+      if(j<9)beam(b,u,.012,c)
+      if(j===0)box(a.x,2.21,a.z,.28,.66,.28,iron)
+    }
+    if([3,7,10].includes(j)){
+      const {x:r,y}=corner(1,j),s=r+.164
+      box(0,y,0,s*2,.056,s*2,iron)
+      for(const f of [-1,1]){
+        for(const z of [-s,0,s])box(z,y+.107,s*f,.018,.23,.018,steel)
+        box(0,y+.224,s*f,2*s,.02,.02,steel)
+        box(s*f,y+.224,0,.02,.02,2*s,steel)
+      }
+    }
+  }
+  for(let i=0;i<48;i++)box(0,2.56+i*.145,.072,.16,.012,.02,steel)
   for(const s of [-1,1]){
-    for(let j=0;j<10;j++){
-      const h=1.74-j*.077+rand()*.05
-      box(s*(.39+j*.51),h*.5-.28,2.1,.485,h,.51,[.16+rand()*.12,.24,.25,0])
-      box(s*(.39+j*.51),h-.27,2.09,.5,.065,.59,steel)
-      if(j%2===0)box(s*(.39+j*.51),h-.4,2.37,.19,.021,.01,ivory)
-    }
-    box(s*2.85,1.95,0,.62,2.22,2.33,dark,-s*.43)
-    box(s*3.48,1.9,0,.13,2.46,2.11,iron,-s*.42)
-    box(s*.4,.66,2.42,.075,1.3,.15,iron)
-    box(s*.35,.72,2.53,.022,1.4,.035,red)
-    for(let j=0;j<18;j++)box(s*(.52+j*.237),1.69,1.65,.018,.34,.018,steel)
-    for(const y of [1.71,1.845])box(s*2.55,y,1.65,4.35,.015,.017,steel)
-  }
-  for(let i=0;i<18;i++)box(0,.045+i*.08,5.23-i*.158,1.07,.08,.23,stone)
-  // Outer segmented breakwater, recessed expansion seams and paired armour bands.
-  arc(0,cy,0,4.55,.97,1.62,black,0,tau,192)
-  for(let j=0;j<44;j++){
-    const a=j*tau/44,shade=.26+rand()*.145
-    arc(0,cy,0,4.62+rand()*.035,.98,1.85+rand()*.04,[shade,shade+.044,shade+.053,0],a+.002,tau/44-.004,6,.035)
-    for(const r of [3.83,4.45]){
-      drum(r*Math.sin(a+.075),cy-r*Math.cos(a+.075),.956,.031,.034,iron,8)
-    }
-    for(const z of [-.69,.67])box(4.65*Math.sin(a),cy-4.65*Math.cos(a),z,.115,.065,.26,steel,a)
-    if(j%4===0){
-      const theta=a+.041
-      box(Math.sin(theta)*4.09,cy-Math.cos(theta)*4.09,.972,.094,.72,.084,iron,theta)
-      box(Math.sin(theta)*4.09,cy-Math.cos(theta)*4.09,1.017,.032,.59,.016,steel,theta)
+    box(s*.074,6.03,.072,.016,7.1,.018,iron)
+    for(const j of [6,10]){
+      const x=s*(j===10?4.8:3.47),y=floor(x,.15)
+      wire([[x,y,.15],[x*.53,1.8+j*.253,.14],[s*.165,2.53+j*.589,0]],.009,iron)
+      box(x,y,.15,.13,.25,.13,steel)
     }
   }
-  for(const z of [-.99,.99]){
-    arc(0,cy,z,4.67,.074,.11,steel)
-    arc(0,cy,z,3.717,.14,.12,iron)
-    arc(0,cy,z,3.617,.032,.135,silver)
+  for(const [s,y] of [[1,8.48],[-1,7.34],[1,6.64]]){
+    box(s*.34,y,0,.57,.036,.048,iron)
+    box(s*.589,y,0,.074,.69,.095,steel)
+    box(s*.59,y+.32,0,.078,.024,.1,ivory)
   }
-  for(const z of [-.56,-.49,.51,.58]){
-    arc(0,cy,z,4.696,.046,.048,steel)
-    arc(0,cy,z,3.583,.048,.045,steel)
+  for(const [s,y,r] of [[-1,5.25,.236],[1,4.7,.177]]){
+    box(.47*s,y,.21,.6,.05,.06,iron)
+    drum(s*.72,y,.27,r,.2,steel,28)
+    drum(s*.72,y,.378,r*.89,.021,iron,28)
   }
-  for(let j=0;j<144;j++){
-    const a=j*tau/144
-    box(Math.sin(a)*3.56,cy-Math.cos(a)*3.56,0,.046,.052,1.62,iron,a)
-    box(Math.sin(a)*3.786,cy-Math.cos(a)*3.786,.97,.014,j%6===0?.14:.042,.019,j%6===0?silver:steel,a)
-  }
-  // Survey lamps and bolted stanchions on the tidal landing.
-  for(const s of [-1,1]){
-    for(let i=0;i<5;i++){
-      const x=s*(1.15+.71*i)
-      box(x,1.44,2.22,.066,.73,.066,iron)
-      box(x,1.81,2.22,.082,.038,.077,steel)
-      if(i===0||i===4)box(x,1.836,2.22,.085,.028,.08,red)
-    }
-    for(const y of [1.56,1.77])box(s*2.56,y,2.22,2.87,.023,.024,steel)
-    for(let j=0;j<3;j++){
-      const a=s*(2.36+.13*j)
-      const x=Math.sin(a)*4.37,y=cy-Math.cos(a)*4.37
-      drum(x,y,.99,.065,.09,iron,12)
-      drum(x,y,1.043,.032,.02,silver,10)
-    }
-  }
-  // Anchors for the hanging power lines, ribs and secondary conduits.
-  for(const s of [-1,1]){
-    for(let i=0;i<5;i++){
-      const a=s*(1.68+.107*i)
-      box(4.62*Math.sin(a),cy-4.62*Math.cos(a),0,.072,.16,2.1,iron,a)
-      for(const z of [-1.04,1.04])drum(Math.sin(a)*4.57,cy-Math.cos(a)*4.57,z,.06,.105,steel,8)
-    }
-    for(let i=0;i<14;i++){
-      box(.65*s,.13+.08*i,5.08-.158*i,.022,.51,.025,iron)
-    }
-    box(.65*s,1.15,4.05,.03,.032,2.55,steel,0,.47)
-    for(let j=0;j<7;j++){
-      const x=s*(.6+j*.4)
-      box(x,1.22,2.41,.03,.24,.046,black)
-      box(x,1.33,2.45,.063,.071,.04,steel)
-    }
-    for(let j=0;j<8;j++){
-      const a=2.2+s*.02+j*.042
-      box(s*(4.7*Math.sin(a)),cy-4.7*Math.cos(a),.2,.12,.08,1.3,iron,s*a)
-    }
-  }
-  for(let j=0;j<40;j++){
-    const a=tau*j/40
-    arc(0,cy,-.18,3.555,.102,.06,steel,a,.11,6)
-    if(j%5===0)arc(0,cy,.41,3.54,.064,.05,red,a-.016,.033,4)
-  }
-  // Upper maintenance walkway, guard rails, relays, signal cables.
-  for(let j=0;j<32;j++){
-    const a=(j-15.5)*.043
-    for(const z of [-.57,.61])box(Math.sin(a)*4.806,cy+Math.cos(a)*4.806,z,.013,.26,.019,iron,-a)
-  }
-  for(const z of [-.57,.61])for(const r of [4.81,4.937])arc(0,cy,z,r,.016,.018,iron,Math.PI-.67,1.34,92,.002)
-  for(const [x,y,z,h] of [[2.34,9.78,.13,1.14],[2.12,9.83,.14,.73],[-.93,10.29,-.39,.6],[-4.34,1.28,-.48,2.31],[4.51,1.01,.22,1.42]]){
-    box(x,y+h*.5,z,.042,h,.042,iron)
-    box(x,y+h*.31,z,.092,h*.55,.08,steel)
-    for(let j=1;j<5;j++)box(x,y+h*j*.186,z,.14,.021,.1,black)
-    box(x,y+h,z,.069,.094,.069,beacon)
-    wire([[x,y+h*.76,z],[x+.23,y+h*.3,z],[x+.53,y-.25,z]],.008)
-  }
+  box(0,9.61,0,.37,.09,.37,steel)
+  box(0,10.06,0,.066,.94,.068,iron)
+  box(0,10.67,0,.028,.45,.028,black)
+  box(0,10.51,0,.096,.11,.096,beacon)
+  // Low relay shelter, corrugated siding, panes of warm glass and power lines.
+  box(0,1.89,0,2.94,.37,1.91,dark)
+  box(0,2.319,0,2.54,.571,1.81,iron)
+  box(0,2.622,0,2.71,.083,1.955,black)
+  for(let j=0;j<48;j++)box(j*.053-1.25,2.337,.91,.016,.54,.016,steel)
   for(let j=0;j<7;j++){
-    const yd=6.64+j*.159
-    wire([[3.93,yd,.17-j*.15],[5.3,yd-1.42,.12-j*.21],[8.1,yd-2.55-j*.18,-.34-j*.26],[13,yd-1.96-j*.26,-2],[18,yd+1,-4]],j%3?.016:.035)
+    const x=j*.167-.9
+    box(x,2.36,.94,.168,.267,.04,black)
+    box(x,2.36,.97,.125,.177,.024,j===5?steel:warm)
   }
-  for(let j=0;j<5;j++){
-    const delta=rand()*1.14
-    wire([[-3.72,7.12+delta,.24],[-4.78,4.71-delta,.31],[-4.54,2.5+delta,.17],[-4.34,1.5,.1]],.017)
-  }
-  for(let j=0;j<130;j++){
-    const a=rand()*tau,r=3.1+rand()*3.77
-    if(Math.cos(a)>.9)continue
-    const size=.21+rand()**2*.96
-    add(new T.DodecahedronGeometry(1,0),[.085,.106,.114,0],Math.sin(a)*r,-.15,Math.cos(a)*r*.75,rand(),rand(),rand(),size,size*.65,size*.82)
+  box(.756,2.352,.932,.36,.52,.06,black)
+  box(.756,2.431,.971,.24,.14,.026,warm)
+  for(const s of [-1,1]){
+    let prev=[s*1.21,2.63,.69]
+    for(let i=1;i<=5;i++){
+      const x=s*(1.15+i*.93),y=floor(x,.69)+.8
+      box(x,y-.54,.69,.036,1.1,.04,black)
+      box(x,y-.07,.69,.23,.035,.038,black)
+      const next=[x,y,.69]
+      wire([prev,[(prev[0]+x)/2,(prev[1]+y)/2-.13,.69],next],.009,iron)
+      prev=next
+    }
   }
   finishMesh()
-  const beam=batch(group,material)
-  beam.box(0,cy,0,.031,7.17,.032,[1,.38,.29,2])
-  for(const s of [-1,1]){
-    beam.box(0,cy+s*3.55,0,.61,.09,.63,iron)
-    beam.box(0,cy+s*3.49,0,.19,.06,.22,red)
-  }
-  const ray=beam.finishMesh()
-  const halo=new T.Mesh(new T.PlaneGeometry(1.43,7.16),new T.ShaderMaterial({
-    transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{power:{value:0}},
-    vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 p;uniform float power;void main(){
-      float x=abs(p.x-.5);float a=exp(-x*58.)+.32*exp(-x*10.);
-      gl_FragColor=vec4(1.,.04,.024,a*(.77+power));
-    }`
+  const halo=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    uniforms:{power:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;uniform float power;void main(){float d=length(v);
+      float a=exp(-d*11.)+exp(-d*35.)*1.4;
+      gl_FragColor=vec4(1.,.112,.031,a*power);}`
   }))
-  halo.position.y=cy;group.add(halo)
-  return {group,ray,halo}
+  halo.position.set(.03,10.51,.069)
+  group.add(halo)
+  return {group,halo}
 }
 
-// Snowfield in the foreground and eroded ridges in the distance.
 function hill(x,z){
   let y=0,amp=1
   for(let i=0;i<6;i++){
@@ -262,7 +244,7 @@ export function landscape(mat){
   group.add(new T.Mesh(ground,mat))
   const b=batch(group,mat)
   const flags=[]
-  for(const [x,z,len] of [[-4.9,3.8,1.14],[-6.12,2.2,.92],[4.28,-1.7,1.47],[4.83,2.85,1.45],[3.3,4.14,.86],[-7.28,-1.28,1.28]]){
+  for(const [x,z,len] of [[-4.9,3.8,1.14],[-6.12,2.2,.92],[5.72,-1.2,.89],[4.83,2.85,1.45],[3.3,4.14,.86],[-7.28,-1.28,1.28]]){
     const y=height(x,z)+len
     b.box(x,y-len*.5-.25,z,.037,len+.6,.037,iron)
     for(let i=0;i<3;i++)b.box(x,y-.11-i*.14,z,.04,.063,.04,i===0?red:silver)
@@ -305,8 +287,8 @@ export function cassetteDeck(mat,surface){
   }
   group.add(tray)
   const shell=batch(group,mat),cart=batch(tray,mat)
-  const graphite=[.112,.139,.159,0],ink=[.025,.034,.04,0],alu=[.46,.51,.525,1]
-  const paper=[.86,.846,.762,0],stripe=[.96,.21,.115,6]
+  const graphite=[.108,.109,.13,0],ink=[.025,.034,.04,0],alu=[.46,.51,.525,1]
+  const paper=[.974,.892,.727,0],stripe=[.96,.21,.115,6]
   function plate(b,x,y,z,w,h,d,r,c){
     const path=new T.Shape(),a=w/2-r,k=h/2-r
     path.moveTo(-a,-k-r)
@@ -460,6 +442,15 @@ export function cassetteDeck(mat,surface){
     digits.push(num.finishMesh())
     digits.at(-1).visible=digits.length===1
   }
+  // Rings of exposed magnetic tape, narrow registration marks and hubs.
+  for(const s of [-1,1]){
+    for(let i=0;i<5;i++)cart.arc(s*1.366,0,.293,.51+i*.012,.007,.01,[.36,.213,.173,1],0,tau,86)
+    for(let i=0;i<23;i++){
+      const a=i/23*tau
+      cart.box(s*1.366+.604*Math.cos(a),.604*Math.sin(a),.25,.04,.009,.006,alu,a)
+    }
+    for(let k=0;k<14;k++)cart.box(s*(.732+k*.075),-.86,.183,.022,.134,.016,ink)
+  }
   cart.finishMesh()
   const reels=[]
   for(const side of [-1,1]){
@@ -477,6 +468,7 @@ export function cassetteDeck(mat,surface){
     hub.position.x=side*1.366
     reels.push(hub)
   }
+  const tapeLift=x=>1.83*(1-T.MathUtils.smoothstep(x,.87,.981))
   let loaded=0,exchange=0
   function animate(t,dt,state){
     const track=state.track
@@ -487,8 +479,9 @@ export function cassetteDeck(mat,surface){
       if(exchange===1)exchange=0
     }
     const lift=Math.sin(exchange*Math.PI)**2
-    tray.position.z=.615+Math.sqrt(lift)*2.21
+    tray.position.z=.615+tapeLift(state.route)+Math.sqrt(lift)*2.21
     tray.position.y=.465+.496*lift
+    tray.rotation.z=.21*Math.sin(Math.PI*T.MathUtils.smoothstep(state.route,.827,.966))
     tray.rotation.x=-Math.PI*2*(exchange*exchange*(3-2*exchange))
     digits.forEach((g,i)=>g.visible=loaded===i)
     mat.uniforms.tape.value=loaded
@@ -501,183 +494,9 @@ export function cassetteDeck(mat,surface){
     const peak=Math.max(...state.levels.slice(0,10))
     meter.forEach((m,j)=>m.visible=state.playing&&j<1+27*peak)
   }
-  return {group,keys,animate}
+  return {group,keys,animate,lift:tapeLift}
 }
 
-// The sign is a set of extruded font contours with real side walls and bevels.
-export function harborSign(mat){
-  const group=new T.Group(),letters=batch(group,mat)
-  const mounts=[]
-  for(const contours of outlines){
-    const path=new T.ShapePath()
-    for(const [op,...coordinates] of contours){
-      if(op==='Z')path.currentPath.closePath()
-      else path[{M:'moveTo',L:'lineTo',Q:'quadraticCurveTo',C:'bezierCurveTo'}[op]](...coordinates)
-    }
-    const shapes=path.toShapes(false)
-    // Cast aluminium with a dark return, a fine reveal, and a milled front edge.
-    const casting=new T.ExtrudeGeometry(shapes,{
-      depth:17.2,curveSegments:8,bevelSegments:2,bevelSize:.84,bevelThickness:1.04
-    })
-    casting.computeBoundingBox()
-    const {min,max}=casting.boundingBox
-    mounts.push((min.x+max.x)*.5)
-    letters.add(casting,[.25,.31,.34,10])
-    letters.add(new T.ExtrudeGeometry(shapes,{
-      depth:2.6,curveSegments:10,bevelSegments:3,bevelSize:1.12,bevelThickness:1.46
-    }),[.87,.915,.96,9],0,0,19.5)
-  }
-  const mesh=letters.finishMesh()
-  mesh.geometry.computeBoundingBox()
-  const box=mesh.geometry.boundingBox,size=box.getSize(new T.Vector3())
-  mesh.position.set(-box.min.x-size.x/2,-box.min.y,-box.max.z)
-  mesh.rotation.x=.051
-  mounts.forEach((x,i)=>mounts[i]=x+mesh.position.x)
-  // Armoured signal panel. The bezels, box sections and the submerged legs
-  // are static relative to the dock, so they share a single draw call.
-  const panel=batch(group,mat),keys=[],span=size.x
-  const patina=[.31,.385,.407,10],zinc=[.64,.701,.72,10],hull=[.18,.24,.27,10]
-  const enamel=[.86,.94,1,8],rubber=[.029,.041,.046,0],oxide=[.59,.135,.078,10]
-  const half=span*.5
-  function casing(x,y,z,w,h,d,r,c,b=1.5){
-    const sh=new T.Shape()
-    const a=w/2,k=h/2
-    sh.moveTo(-a+r,-k)
-    for(const [x,y] of [[a-r,-k],[a,-k+r],[a,k-r],[a-r,k],[-a+r,k],[-a,k-r],[-a,-k+r]])sh.lineTo(x,y)
-    sh.closePath()
-    panel.add(new T.ExtrudeGeometry(sh,{depth:d,bevelSegments:2,bevelSize:b,bevelThickness:b}),c,x,y,z-d*.5)
-  }
-  function bolt(x,y,z,r){
-    panel.drum(x,y,z,r*1.35,1.9,black,10)
-    panel.drum(x,y,z+1.53,r,2.1,zinc,6)
-    panel.box(x,y,z+2.69,r*1.45,.82,.4,black,.7*x)
-  }
-  function post(x,y,z,r,h,c){
-    panel.add(new T.CylinderGeometry(r,r,h,16),c,x,y,z)
-  }
-
-  // The lettering is fastened to a channel rather than a flat backing plate.
-  panel.box(0,-4,-12,span+30,6,36,patina)
-  panel.box(0,-10,-14,span+6,7,18,iron)
-  panel.box(0,-13,-10,span+21,3,28,zinc)
-  for(const x of mounts){
-    panel.box(x,1,-17,19,6,21,black)
-    panel.box(x,-4,4,22,6,6,hull)
-    for(const s of [-1,1])bolt(x+7*s,-4,7,1.27)
-  }
-  casing(0,-76,-46,span+24,122,52,22,hull,2.5)
-  casing(0,-76,-16,span+9,114,11,17,black)
-  for(let i=0;i<5;i++){
-    const x=(i-2)*span*.194
-    // Independent cast pockets, serrated lock rings and calibrated witness marks.
-    casing(x,-74,-9,span*.194-6,109,13,16,patina,2)
-    casing(x,-74,-1,span*.194-10,104,3,14,hull,.67)
-    panel.drum(x,-74,1,51,5,rubber,56)
-    panel.arc(x,-74,4,49,6,10,patina,0,tau,52,1.4)
-    panel.arc(x,-74,9,47.5,1.45,2,zinc,0,tau,56,.5)
-    panel.arc(x,-74,8,43.6,2.65,5,iron,0,tau,56,.6)
-    for(let k=0;k<32;k++){
-      const a=k*tau/32
-      panel.box(x+45*Math.sin(a),-74+45*Math.cos(a),9.5,k%4===0?2:1,3.8,1.55,k%4===0?zinc:iron,-a)
-    }
-    for(const s of [-1,1])for(const v of [-1,1])bolt(x+s*42,-74+v*40,1.15,3.1)
-    panel.box(x,-23,2,17,3.5,2,black)
-    panel.box(x,-23,3.35,11,1.84,1,i===4?red:ivory)
-    for(let k=0;k<5;k++)panel.box(x+(k-2)*6,-124,2,3.7,2,1.5,rubber)
-  }
-  for(const s of [-1,1]){
-    const x=s*(half+13)
-    // Raised end stops protect the terminals. Two marker lamps match the gate.
-    casing(x,-73,-28,28,139,62,8,iron)
-    casing(x,-77,4,22,115,8,6,patina)
-    for(const y of [-26,-126])bolt(x,y,10,3.5)
-    for(let i=0;i<8;i++)panel.box(x,-46-i*8,9.3,17,4,3.2,black,-.29*s)
-    post(x,-4,4,7.2,50,iron)
-    post(x,16,4,9,8,patina)
-    post(x,33,4,4.2,31,steel)
-    post(x,44,4,6.6,4,black)
-    post(x,52,4,4.8,12,red)
-    post(x,59,4,5.6,2.7,iron)
-    for(let i=0;i<3;i++){
-      const off=x+s*(10+i*4)
-      panel.wire([[x,10-i*7,-22],[off,-5,-22],[off+7*s,-31-i*6,-15],
-        [off+5*s,-78,-8],[x,-115+i*4,-5]],i===0?2.45:1.75,i===1?oxide:rubber)
-    }
-    for(const z of [-8,-50]){
-      const leg=s*span*.39
-      post(leg,-276,z,11,256,hull)
-      post(leg,-215,z,15.2,48,iron)
-      for(const y of [-203,-227,-253]){
-        post(leg,y,z,16.3,5,patina)
-        post(leg,y-4,z,15.8,3,black)
-      }
-      panel.box(leg,-183,z,40,13,36,iron)
-      panel.box(leg*.83,-219,z,9,110,9,patina,s*.81)
-      panel.box(leg*1.11,-214,z,8,84,10,steel,-s*.66)
-    }
-    // A maintenance loop hangs below each bank of sockets.
-    for(let i=0;i<3;i++){
-      const a=s*(half-49-i*9)
-      panel.wire([[a,-134,4],[a-s*7,-175,8],[a-s*78,-201-i*8,-7],
-        [a-s*146,-184-i*5,-18],[a-s*172,-137,-10]],i===0?3.05:2.1,i===1?steel:rubber)
-    }
-  }
-  // An open catwalk, with alternating cross braces and a centre access ladder.
-  const edge=half+22
-  for(const y of [-139,-180]){
-    panel.box(0,y,-18,2*edge,8,75,hull)
-    panel.box(0,y,21,2*edge,4,5,patina)
-    panel.box(0,y-3.5,21,2*edge,2,6,black)
-  }
-  for(let i=0;i<16;i++){
-    const a=-edge+i*edge/8
-    panel.box(a,-160,6,5.5,34,10,iron)
-    panel.box(a+edge/16,-159,9,5.5,52,7,patina,i%2?.88:-.88)
-    if(i%4===0)panel.box(a+edge/16,-138,25,20,3.7,3,red)
-  }
-  for(const side of [-1,1]){
-    const bumper=side*(edge-9)
-    post(bumper,-162,18,13,57,rubber)
-    for(let j=0;j<7;j++)post(bumper,-185+j*7.5,18,14.4,4.2,j===4?oxide:iron)
-    for(const x of [51,136,222,275])panel.box(side*x,-148,37,3,40,3,zinc)
-    for(const y of [-128,-143])panel.box(side*163,y,37,226,2.2,2.2,patina)
-    panel.box(side*17,-275,29,4,271,4,hull)
-    for(let i=0;i<4;i++)panel.box(side*(208+13*i),-178,25,7,7,3,i%2?zinc:oxide,.39)
-  }
-  for(let i=0;i<18;i++)panel.box(0,-146-i*15,29,35,3.1,3,hull)
-  for(let j=0;j<5;j++){
-    const x=(j-2)*span*.194
-    const key=batch(group,mat)
-    key.drum(0,0,0,40,22,iron,56)
-    key.arc(0,0,10,39.6,2.4,4,silver,0,tau,56,.5)
-    key.drum(0,0,11,37,4,[.065,.104,.125,1],56)
-    key.arc(0,0,13,35.6,1.6,1,j===4?red:steel,0,tau,56,.2)
-    if(j<4){
-      const vertices=line=>line.map(([x,y])=>new T.Vector2(x*1.88,y*1.88))
-      for(const [rim,...holes] of marks[j]){
-        const outline=new T.Shape(vertices(rim))
-        outline.holes=holes.map(h=>new T.Path(vertices(h)))
-        key.add(new T.ExtrudeGeometry(outline,{depth:2.4,bevelEnabled:false}),enamel,0,0,13.2)
-      }
-    }else{
-      for(let i=-1;i<=1;i++)key.drum(i*16,0,14,4.7,3,enamel,20)
-    }
-    const cap=key.finishMesh()
-    const light=batch(cap,mat)
-    light.arc(0,0,13.8,36.4,1.9,.45,red,0,tau,56,.19)
-    light.finishMesh().visible=false
-    cap.position.set(x,-74,5)
-    keys.push(cap)
-  }
-  panel.finishMesh()
-  group.userData.keys=keys
-  group.userData.width=size.x
-  group.userData.height=size.y
-  return group
-}
-
-// Three mountain ranges. Their profiles follow a broken arête. Each rib
-// widens and bends downhill until it merges with the scree at sea level.
 export function ridges(mat){
   const group=new T.Group()
   const ranges=[
@@ -685,6 +504,23 @@ export function ridges(mat){
     [[-.16,28,.32],[.062,39,.2],[.24,24,.19],[.39,17,.21],[.76,16,.22],[.91,32,.23],[1.065,30,.17],[1.36,37,.3],[1.85,29,.31]],
     [[-.51,42,.49],[-.08,37,.24],[.147,42,.21],[.371,37,.185],[.56,14,.25],[.73,31,.23],[.85,43,.2],[1.115,53,.28],[1.51,43,.32],[1.92,44,.47]]
   ]
+  // A low belt of conifers breaks up the waterline in the distance.
+  const belt=batch(group,mat)
+  const fir=new T.ConeGeometry(1,1,4,1,true)
+  for(let n=0;n<3800;n++){
+    const a=rand()*2.2-.22
+    const radius=49+6*Math.cos(a*12)+rand()*3
+    const fall=T.MathUtils.smoothstep(a,.64,.99)
+    const rise=1.38+1.31*Math.sin(a*16)+1.85*fall+hill(a*23,2)*.85
+    const ridge=Math.max(0,rise*.71)
+    const height=.12+rand()**2*.68
+    if(ridge<.1)continue
+    const x=-Math.sin(a)*radius,z=-Math.cos(a)*radius
+    const tone=[.073,.052,.098,-3]
+    belt.box(x,ridge*.5-.24,z,.78,ridge+.14,.77,tone,0,0,a)
+    belt.add(fir,tone,x,ridge+height*.31-.21,z,0,a,0,.079+height*.126,height*1.24,.138)
+  }
+  belt.finishMesh()
   for(let k=0;k<ranges.length;k++){
     const span=[89,127,178][k],cols=1792,rows=32
     const geo=new T.PlaneGeometry(1,1,cols,rows),p=geo.attributes.position
@@ -698,7 +534,7 @@ export function ridges(mat){
         peak=Math.max(peak,top*(1-Math.abs(a-center)/(width*side)))
       }
       const backbone=hill(x*.147,k+.4)
-      const crest=peak+backbone*2.7+hill(x*.49,1.3)*1.23+.6*hill(x*1.53,k)
+      const crest=peak*.86+(4+k)+backbone*2.36+hill(x*.49,1.3)*1.13+.66*hill(x*1.53,k)+.26*hill(x*3.4,k)
       const rib=Math.abs(Math.sin(.42*x+backbone*1.28))
       const bend=5.3*Math.sin(a*9+3*k)+2.4*Math.cos(23*a)
       for(let j=0;j<=rows;j++){
@@ -707,7 +543,7 @@ export function ridges(mat){
         const cut=hill(x*.42,f*5.2+k)
         const radius=span-(25+k*10)*f+4.8*backbone+flank*(6.4*rib+1.6*cut)
         const angle=a+(bend*f+.38*flank*cut)/span
-        const height=crest*(1-f)-5*f+flank*(2.8*cut-4.1*rib)
+        const height=crest*(.745+.044*k)*(1-.475*T.MathUtils.smoothstep(a,.47,.77))*(1-f)-5*f+flank*(2.8*cut-4.1*rib)
         p.setXYZ(idx,-Math.sin(angle)*radius,height,-Math.cos(angle)*radius)
         finish[idx*4]=k
         finish[idx*4+1]=rib

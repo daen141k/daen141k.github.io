@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#09171e">
-  <meta name="description" content="daen141kk — профили, проект «17:83» и музыка северной станции.">
-  <meta property="og:title" content="daen141kk — Северная станция">
-  <meta property="og:description" content="Заброшенная станция в открытом море. Кто-то всё ещё ведёт передачу.">
-  <title>daen141kk — Северная станция</title>
+  <meta name="theme-color" content="#141119">
+  <meta name="description" content="daen141kk — соцсети, проект «17:83» и музыка.">
+  <meta property="og:title" content="daen141kk">
+  <meta property="og:description" content="Профили, 17:83 и фонотека.">
+  <title>daen141kk</title>
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/unbounded-latin.woff2">
-  <link rel="stylesheet" href="style.css?v=21">
-  <script type="module" src="app.js?v=21"></script>
+  <link rel="stylesheet" href="style.css?v=24">
+  <script type="module" src="app.js?v=24"></script>
 </head>
 <body>
   <div id="entry">
@@ -40,41 +40,34 @@
   </header>
   <main>
     <section class="frame profile" aria-labelledby="name">
-      <button class="status caption" data-open="presence" aria-haspopup="dialog">
-        <span class="dot"></span><span id="status">Discord</span><i class="icon up-right"></i>
-      </button>
       <h1 id="name" aria-label="daen141kk">daen141kk</h1>
       <div class="shortcuts">
-        <a aria-label="Telegram" href="https://t.me/daen141kk" target="_blank" rel="noopener"><i class="icon telegram"></i></a>
-        <a aria-label="GitHub" href="https://github.com/daen141k" target="_blank" rel="noopener"><i class="icon github"></i></a>
-        <a aria-label="Steam" href="https://steamcommunity.com/id/daen141kk" target="_blank" rel="noopener"><i class="icon steam"></i></a>
-        <a aria-label="Discord" href="https://discord.com/users/925441374000660490" target="_blank" rel="noopener"><i class="icon discord"></i></a>
-        <span class="divider"></span>
-        <button data-open="links" aria-haspopup="dialog" data-label="all" class="caption more"><span data-i="all">Все ссылки</span><i class="icon up-right"></i></button>
+        <a aria-label="Telegram" href="https://t.me/daen141kk" target="_blank" rel="noopener"><span>Telegram</span><i class="icon up-right" aria-hidden="true"></i></a>
+        <a aria-label="GitHub" href="https://github.com/daen141k" target="_blank" rel="noopener"><span>GitHub</span><i class="icon up-right" aria-hidden="true"></i></a>
+        <a aria-label="Steam" href="https://steamcommunity.com/id/daen141kk" target="_blank" rel="noopener"><span>Steam</span><i class="icon up-right" aria-hidden="true"></i></a>
+        <a aria-label="Discord" href="https://discord.com/users/925441374000660490" target="_blank" rel="noopener"><span>Discord</span><i class="icon up-right" aria-hidden="true"></i></a>
       </div>
-      <span id="account" aria-hidden="true"></span>
     </section>
     <section class="frame project" inert aria-labelledby="project">
-      <span class="caption kicker" data-i="work">Проект 01 / Белая мгла</span>
+      <span class="caption kicker" data-i="work">17:83</span>
       <div class="timepiece"><h2 id="project">17:83</h2><div id="elapsed" aria-hidden="true"><span>12</span> / 83<svg viewBox="0 0 83 12" preserveAspectRatio="none"><path id="second-marks"/><path id="second-hand"/></svg></div></div>
-      <p data-i="story">На этом перевале в минуте 83 секунды. Зажми циферблат, чтобы замерло время.</p>
-      <button id="inspect" class="caption action" aria-pressed="false"><span data-i="mechanism">Механизм</span><i aria-hidden="true">+</i></button>
-      <a class="action caption" href="https://daen141k.github.io/17-83/" target="_blank" rel="noopener"><span data-i="launch">Открыть проект</span><i class="icon up-right"></i></a>
+      <div class="examine"><p data-i="story">В минуте 83 секунды. Удерживай циферблат, чтобы остановить время.</p>
+      <button id="inspect" class="caption action" aria-pressed="false"><span data-i="mechanism">Механизм</span><i aria-hidden="true">+</i></button></div>
+      <a class="action caption launch" href="https://daen141k.github.io/17-83/" target="_blank" rel="noopener"><span data-i="launch">Открыть проект</span><i class="icon up-right"></i></a>
     </section>
     <section class="frame radio" inert aria-labelledby="station">
-      <span class="caption kicker" id="trackIndex">01 / 03</span>
-      <h2 id="station" data-i="station">Фонотека</h2>
+      <h2 class="sr" id="station" data-i="station">Фонотека</h2>
       <div id="tapes" role="group" data-label="choose"></div>
-      <p id="track" aria-live="polite"></p>
-      <div class="timeline"><time id="position">0:00</time><input type="range" min="0" max="1000" value="0" id="seek" data-label="seek"><time id="duration">–:––</time></div>
+      <div class="song-info"><p id="track" aria-live="polite"></p><span id="byline"></span></div>
+      <div class="player-controls"><div class="timeline"><time id="position">0:00</time><input type="range" min="0" max="1000" value="0" id="seek" data-label="seek"><time id="duration">–:––</time></div>
       <div class="transport">
         <button id="prev" data-label="prev"><i class="icon prev"></i></button>
         <button id="play" data-label="play"><i class="icon play"></i></button>
         <button id="next" data-label="next"><i class="icon next"></i></button>
-        <div class="level"><i class="icon volume"></i><input aria-label="Громкость" data-label="volume" type="range" min="0" max="100" value="42" id="volume"></div>
+        <div class="level"><i class="icon volume"></i><input aria-label="Громкость" data-label="volume" type="range" min="0" max="100" value="26" id="volume"></div>
+      </div>
       </div>
       <div class="credit"><a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a> · <a id="license" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></div>
-      <button class="caption" id="now" data-open="presence"><span data-i="now">Моя активность</span><i class="icon up-right"></i></button>
     </section>
     <button id="object" hidden><span class="caption"></span></button>
     <button id="tune" class="caption" aria-label="Удерживайте, чтобы поймать сигнал" data-label="tune">
@@ -82,26 +75,25 @@
     </button>
   </main>
   <footer>
-    <div class="steps">
-      <button data-scene="0" data-label="profile" aria-current="step">01</button><span></span>
-      <button data-scene="1" data-label="projects">02</button><span></span>
-      <button data-scene="2" data-label="music">03</button>
-    </div>
+    <button id="listen" data-scene="2">
+      <span class="song-name">psiblades</span>
+      <span class="artist">shadowraze, babyswishh1</span>
+    </button>
     <button id="scroll" class="caption"><i class="icon down"></i><span data-i="scroll">Листайте вниз</span></button>
     <div class="tools">
       <button id="sound" class="caption" aria-pressed="false">
         <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-        <span data-i="off">Звук выкл</span>
+        <span data-i="off">Включить звук</span>
       </button>
       <span class="divider"></span>
       <button id="full" aria-label="На весь экран" data-label="full"><i class="icon full"></i></button>
     </div>
   </footer>
+  <input id="route" type="range" min="0" max="1000" value="0" data-label="path" aria-label="Путь от озера к кассете">
   <section id="contact" role="dialog" aria-labelledby="contactTitle" hidden>
     <div class="contact-skin">
       <div class="contact-bar caption">
-        <span class="channel-led"></span><span data-i="channel">Канал связи</span>
-        <span id="channelNumber"></span>
+        <span data-i="channel">Профиль</span>
         <button id="contactClose" data-label="close"><i class="icon close"></i></button>
       </div>
       <div class="contact-name">
@@ -127,6 +119,10 @@
           <button data-jump="2" data-i="music">Музыка</button>
         </div>
         <div id="directory"></div>
+        <div class="extras">
+          <a target="_blank" rel="noopener" href="https://t.me/anonaskbot?start=user_dwnenbboph"><span data-i="ask">Анонимный вопрос</span><i class="icon up-right"></i></a>
+          <a target="_blank" rel="noopener" href="https://t.me/anicompan">AniCo<i class="icon up-right"></i></a>
+        </div>
         <div class="settings">
           <button id="theme" class="caption"><i class="icon sun"></i><span></span></button>
           <button id="motion" class="caption"><i class="icon settings"></i><span></span></button>
@@ -134,9 +130,9 @@
       </div>
       <div id="presence" hidden>
         <div class="identity">
-          <img id="avatar" alt="" hidden width="62" height="62">
+          <img id="avatar" src="assets/mark.svg" alt="" hidden width="62" height="62">
           <div><strong id="nick">daen141kk</strong><span id="handle">@daen141kk</span></div>
-          <span class="dot"></span>
+          <span class="dot"></span><span id="status" hidden></span>
         </div>
         <button id="copyDiscord" class="caption"><i class="icon copy"></i><span data-i="copy">Скопировать</span></button>
         <p id="dcState"></p>
@@ -144,7 +140,7 @@
         <a href="https://discord.com/users/925441374000660490" target="_blank" rel="noopener" class="action caption"><span data-i="openDiscord">Открыть Discord</span><i class="icon up-right"></i></a>
       </div>
       <div id="secret" hidden>
-        <p data-i="decoded">Станция отвечает. В шуме дождя спрятана четвёртая запись.</p>
+        <p data-i="decoded">В фонотеке появилась четвёртая кассета.</p>
         <button id="unlock" class="action caption"><i class="icon play"></i><span data-i="listen">Long Note Two</span></button>
       </div>
       <div class="sheet-end caption">daen141kk <span>© 2026</span></div>

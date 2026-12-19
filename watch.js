@@ -493,7 +493,7 @@ export function movement(root, material, glass, anchors) {
       const a=TAU*(i+.5)/outer.length
       const strength=hover*Math.exp(5*(cos(a-aim)-1))
       const weight=.82+.18*sin(17*a)
-      const gap=(.044+.81*strength+hold*.62+lift*1.72+MathUtils.smoothstep(phase,.48,.96)*6)*weight
+      const gap=(.044+1.15*strength+hold*.62+lift*1.72+MathUtils.smoothstep(phase,.48,.96)*6)*weight
       block.position.set(gap*cos(a),gap*sin(a),.42*strength+lift*(sin(7*a)*.52-.32))
       block.rotation.z=lift*.146+.018*strength
       block.rotation.x=.047*cos(7*a)*(lift+hold)
@@ -697,7 +697,7 @@ void main(){
   // Roll off the highlights on the broad faces, retain the specular edge.
   col=min(col,vec3(.872))+.128*(1.-exp(-max(vec3(0.),col-.872)*7.8));
   vec3 frost=vec3(.69,.763,.856)*(.47+.27*n.y+.37*ndl*shadow+.14*ice.z)+.058*fres;
-  col*=mix(vec3(.595,.685,.796),vec3(.823,.882,.963),opening);
+  col*=mix(vec3(.612,.654,.731),vec3(.896,.851,.824),opening);
   col+=vec3(.048,.074,.115)+vec3(.13,.144,.139)*pow(max(0.,dot(n,source)),3.)*shadow;
   col+=vec3(.063,.137,.214)*(.31+wind*.73)*exp(-abs(length(vLocal.xy)-2.57)*6.);
   col=mix(col,frost,snow*.86);
@@ -711,6 +711,9 @@ void main(){
   col+=vec3(.18,.271,.359)*(.1+wind+.13*pulse)*exp(-abs(length(vLocal.xy)-2.57)*4.);
   col*=1.-.27*(1.-opening)*(1.-smoothstep(-1.41,-.54,((vPosition.y-13.12)/1.2)));
   col=min(vec3(.754),col)+.172*(1.-exp(-max(vec3(0.),col-.754)*5.81));
+  float copper=pow(1.-abs(dot(n,eye)),2.)*smoothstep(.15,.83,n.x+.51*n.y);
+  col+=vec3(.39,.166,.032)*copper*(.58+opening);
+  col+=vec3(.27,.094,.033)*exp(-abs(length(vLocal.xy)-2.57)*15.)*(.46+.33*pulse+wind);
   col*=1.-.11*opening;
   float range=smoothstep(23.,86.,length(cameraPosition-vPosition));
   float band=exp(-abs(length(vLocal.xy)-2.57)*7.);
@@ -744,7 +747,7 @@ export function createWatch(shared){
       float d=abs(length(p)-2.57);
       float rim=.22*exp(-d*13.)+.32*exp(-d*3.4)+.08*exp(-d*1.7);
       float sun=exp(-length(p-vec2(.51,2.52))*2.8);
-      gl_FragColor=vec4(.45,.76,1.,(rim*(.26+wind*.62)+sun*(.29+wind*.6))*(1.-opening));
+      gl_FragColor=vec4(1.,.51,.231,(rim*(.42+wind*.83)+sun*(.29+wind*.6))*(1.-opening));
     }`
   }))
   halo.position.z=1.16

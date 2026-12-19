@@ -1,29 +1,31 @@
-import {createScene} from './scene.js?v=21'
-import {createAudio} from './audio.js?v=22'
-import {connectDiscord} from './discord.js'
+import {bindJourney} from './journey.js?v=24'
+import {createScene} from './scene.js?v=24'
+import {createAudio} from './audio.js?v=24'
+import {connectDiscord} from './discord.js?v=24'
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement, drawer=$('#drawer'), frames=all('.frame')
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const words={
-  channel:['Канал связи','Channel'],
+  channel:['Профиль','Profile'],ask:['Анонимный вопрос','Ask anonymously'],
+  path:['Путь от озера к кассете','From the lake to the tape'],
   profile:['Профиль','Profile'],projects:['Проекты','Projects'],music:['Музыка','Music'],
   navigation:['Разделы','Sections'],menu:['Меню','Menu'],all:['Все ссылки','All links'],
-  spring:['Один оборот стрелки длится 83 секунды. Зажми пружину, чтобы остановить ход.','One turn of the hand takes 83 seconds. Hold the spring to stop the movement.'],
-  mechanism:['Механизм','Mechanism'],back:['К часам','Back'],inside:['Между ударами','Between beats'],frozen:['Пауза','Paused'],
-  work:['Проект 01 / Белая мгла','Project 01 / Whiteout'],
-  story:['На этом перевале в минуте 83 секунды. Зажми циферблат, чтобы замерло время.','A minute lasts 83 seconds on this pass. Press and hold the dial to freeze time.'],
+  spring:['Удерживай пружину, чтобы остановить ход.','Hold the spring to stop the movement.'],
+  mechanism:['Разобрать','Take apart'],back:['К часам','Back'],inside:['Между ударами','Between beats'],frozen:['Пауза','Paused'],
+  work:['17:83','17:83'],
+  story:['В минуте 83 секунды. Зажми циферблат, чтобы остановить ход.','One minute lasts 83 seconds. Hold the dial to stop time.'],
   seek:['Позиция в записи','Playback position'],error:['Запись недоступна','Track unavailable'],
   launch:['Открыть проект','Visit project'],station:['Фонотека','Library'],choose:['Выбрать кассету','Select cassette'],
   now:['Моя активность','My activity'],prev:['Предыдущая запись','Previous track'],next:['Следующая запись','Next track'],
   stop:['Стоп','Stop'],play:['Слушать','Play'],pause:['Пауза','Pause'],volume:['Громкость','Volume'],
   tune:['Удерживайте, чтобы поймать сигнал','Hold to receive signal'],hold:['Удерживайте','Hold to tune'],
   scroll:['Листайте вниз','Scroll down'],return:['К началу','Back to start'],
-  off:['Включить звук','Enable sound'],on:['Звук вкл','Sound on'],full:['На весь экран','Full screen'],
+  off:['Включить звук','Play'],on:['Выключить звук','Mute'],full:['На весь экран','Full screen'],
   exit:['Выйти из полноэкранного режима','Exit full screen'],close:['Закрыть','Close'],
   visit:['Открыть профиль','Open profile'],links:['Все ссылки','All links'],presence:['Discord','Discord'],secret:['Скрытый сигнал','Hidden signal'],
-  decoded:['Станция отвечает. В шуме дождя спрятана четвёртая запись.','The station answers. A fourth track is hidden in the rain.'],
+  decoded:['В фонотеке появилась четвёртая кассета.','A fourth tape is now in the library.'],
   listen:['Слушать Long Note Two','Play Long Note Two'],openDiscord:['Открыть Discord','Open Discord'],
   copy:['Скопировать','Copy'],copied:['Скопировано','Copied'],manual:['Выделите и скопируйте','Select and copy'],
   light:['Светлая тема','Light theme'],dark:['Тёмная тема','Dark theme'],
@@ -36,10 +38,10 @@ const words={
 }
 let english=(get('lang')||navigator.language).toLowerCase().startsWith('en')
 const t=k=>words[k]?.[Number(english)]??k
-const state={closeup:0,freeze:false,travel:0,track:0,scene:0,inspect:false,hold:0,paused:false,playing:false,entered:false,
+const state={route:0,aperture:0,closeup:0,freeze:false,travel:0,track:0,scene:0,inspect:false,hold:0,paused:false,playing:false,entered:false,
   reduced:get('motion')?get('motion')==='reduced':matchMedia('(prefers-reduced-motion: reduce)').matches}
 let light=get('theme')==='light',unlocked=get('signal141')==='1'
-let panel='links',busy=false,closing=false
+let panel='links',closing=false
 const request=createScene(state)
 const audio=createAudio(state,paintAudio,()=>unlocked?4:3)
 const discord=connectDiscord(t)
@@ -47,6 +49,7 @@ const accounts=[
   ['Telegram','@daen141kk','https://t.me/daen141kk'],
   ['GitHub','daen141k','https://github.com/daen141k'],
   ['Steam','daen141kk','https://steamcommunity.com/id/daen141kk'],
+  ['Lostik','daen141kk','https://lostik.net/u/daen141kk'],
   ['FunPay','8174060','https://funpay.com/users/8174060/'],
   ['guns.lol','daen141kk','https://guns.lol/daen141kk'],
   ['Discord','daen141kk','https://discord.com/users/925441374000660490']
@@ -62,35 +65,29 @@ const closeContact=(restore=false)=>{
   if(restore)trigger.focus({preventScroll:true})
   request()
 }
-let measuredWidth=0,measuredHeight=0
-new ResizeObserver(()=>{
-  measuredWidth=contact.offsetWidth
-  measuredHeight=contact.offsetHeight
-  request()
-}).observe(contact)
-function placeContact(px,py,radius,topOfSign){
+function placeContact(){
   if(contact.hidden)return
-  const margin=14, width=measuredWidth
-  const left=Math.max(margin,Math.min(innerWidth-margin-width,px-width*.5))
-  const high=(topOfSign??py-radius*2.9)-measuredHeight-18
-  const side=innerHeight<480&&innerWidth>730
-  const top=side?(innerHeight-measuredHeight)/2:Math.max(9,Math.min(py-radius-14-measuredHeight,Math.max(high,innerHeight<520?10:64)))
-  const xpos=side?innerWidth-width-22:left
-  contact.classList.toggle('beside',side)
-  contact.style.transform='translate3d('+Math.round(xpos)+'px,'+Math.round(top)+'px,0)'
-  contact.style.setProperty('--pin',Math.max(20,Math.min(px-left,width-20))+'px')
+  const box=profiles[state.channel].getBoundingClientRect()
+  const width=contact.offsetWidth,height=contact.offsetHeight
+  const middle=box.left+box.width*.5
+  const left=Math.max(14,Math.min(innerWidth-width-14,middle-width*.5))
+  const below=box.bottom+height+13<innerHeight-12
+  const top=below?box.bottom+8:Math.max(9,box.top-height-12)
+  contact.classList.toggle('below',below)
+  contact.style.transform='translate3d('+Math.round(left)+'px,'+Math.round(top)+'px,0)'
+  contact.style.setProperty('--pin',Math.max(20,Math.min(middle-left,width-20))+'px')
 }
-state.placeContact=placeContact
+new ResizeObserver(placeContact).observe(contact)
+addEventListener('resize',placeContact)
 function openContact(i,[name,id,url],keyboard){
-  if(busy||drawer.open)return
+  if(drawer.open)return
   const repeated=state.channel===i
   closeContact()
   if(repeated)return
   state.channel=i
-  const link=profiles[i],box=link.getBoundingClientRect()
+  const link=profiles[i]
   link.setAttribute('aria-expanded','true')
   $('#serviceIcon').className='icon '+name.toLowerCase()
-  $('#channelNumber').textContent='0'+(i+1)+' / 04'
   $('#contactTitle').textContent=name
   $('#contactId').textContent=id
   $('#visit').href=url
@@ -99,12 +96,11 @@ function openContact(i,[name,id,url],keyboard){
   $('#copyContact i').className='icon copy'
   $('#contactActivity').hidden=name!=='Discord'
   contact.hidden=false
-  measuredWidth=contact.offsetWidth;measuredHeight=contact.offsetHeight
-  placeContact(box.x+box.width*.5,box.y+box.height*.5,box.width*.5)
+  placeContact()
   if(!state.reduced)$('.contact-skin').animate([
-    {clipPath:'inset(100% 0 0 0)',transform:'translateY(6px)'},
-    {clipPath:'inset(0 0 0 0)',transform:'none'}
-  ],{duration:280,easing:'cubic-bezier(.15,.71,.22,1)'})
+    {clipPath:contact.classList.contains('below')?'inset(0 0 100% 0)':'inset(100% 0 0 0)'},
+    {clipPath:'inset(0 0 0 0)'}
+  ],{duration:245,easing:'cubic-bezier(.15,.71,.22,1)'})
   if(keyboard)$('#visit').focus({preventScroll:true})
   request()
 }
@@ -138,18 +134,7 @@ for(const [i,link] of profiles.entries()){
       openContact(i,record,e.detail===0)
     }
   }
-  link.onfocus=link.onpointerenter=()=>{
-    state.selector=i
-    $('#account').textContent=record?record[0]+'  /  '+record[1]+'  ↗':t('all')+'  ↗'
-    request()
-  }
-  link.onpointerdown=()=>{state.pushed=i;request()}
-  link.onblur=link.onpointerleave=()=>{
-    if(state.selector===i)state.selector=-1
-    request()
-  }
 }
-for(const ev of ['pointerup','pointercancel','blur'])addEventListener(ev,()=>{state.pushed=-1;request()})
 let feedback
 async function copyId(id,button,field,notice=$('#message')){
   let message
@@ -177,7 +162,7 @@ for(const [name,id,url] of accounts){
   line.innerHTML='<a target="_blank" rel="noopener"><i></i><div><b></b><small></small></div><i class="icon up-right"></i></a><button><i class="icon copy"></i></button>'
   const a=line.querySelector('a'),copy=line.querySelector('button')
   a.href=url
-  if(['FunPay','guns.lol'].includes(name))a.firstChild.textContent=name==='FunPay'?'FP':'G'
+  if(['FunPay','guns.lol','Lostik'].includes(name))a.firstChild.textContent=({FunPay:'FP','guns.lol':'G',Lostik:'L'})[name]
   else a.firstChild.className='icon '+name.toLowerCase()
   a.querySelector('b').textContent=name
   a.querySelector('small').textContent=id
@@ -185,7 +170,7 @@ for(const [name,id,url] of accounts){
   copy.onclick=()=>copyId(id,copy,a.querySelector('small'))
   $('#directory').append(line)
 }
-const titles=['Erik Satie — Gymnopédie № 1','Erik Satie — Gymnopédie № 2','Erik Satie — Gymnopédie № 3','Long Note Two']
+const titles=['shadowraze, babyswishh1 — psiblades','Erik Satie — Gymnopédie № 2','Erik Satie — Gymnopédie № 3','Long Note Two']
 const tapes=titles.map((title,i)=>{
   const tape=document.createElement('button')
   tape.className='tape'
@@ -203,7 +188,7 @@ function paintAudio(){
   $('#sound').setAttribute('aria-pressed',playing)
   $('#sound').setAttribute('aria-label',t(playing?'on':'off'))
   paintObject()
-  $('#sound span:last-child').textContent=t(playing?'on':'off')
+  $('#sound > span:last-child').textContent=t(playing?'on':'off')
   $('#play').setAttribute('aria-label',t(playing?'pause':'play'))
   $('#play i').className='icon '+(playing?'pause':'play')
   state.track=audio.index
@@ -213,11 +198,16 @@ function paintAudio(){
     button.setAttribute('aria-label',t('loop')+' '+(i+1)+' · '+titles[i])
   })
   const special=audio.index===3
-  $('#track').textContent=state.audioError?t('error'):titles[audio.index]
+  const parts=titles[audio.index].split(' — ')
+  $('.song-name').textContent=parts.at(-1)
+  $('.artist').textContent=special?'Kevin MacLeod':parts[0]
+  $('.credit').hidden=audio.index===0
+  $('#listen').setAttribute('aria-label',t('music')+' · '+titles[audio.index])
+  $('#track').textContent=state.audioError?t('error'):parts.at(-1)
+  $('#byline').textContent=special?'Kevin MacLeod':parts[0]
   const license=special?'4.0':'3.0'
   $('#license').href='https://creativecommons.org/licenses/by/'+license+'/'
   $('#license').textContent='CC BY '+license
-  $('#trackIndex').textContent=t('loop')+' 0'+(audio.index+1)+' / 0'+(unlocked?4:3)
   request()
 }
 function paintSettings(){
@@ -230,7 +220,7 @@ function paintSettings(){
 }
 function paintObject(){
   const o=$('#object')
-  o.hidden=state.scene!==2
+  o.hidden=state.route<.977
   o.firstChild.textContent=t(keyNames?.[state.hoverKey]||(state.playing?'pause':'play'))
   o.setAttribute('aria-label',t(state.playing?'pause':'play'))
   o.setAttribute('aria-pressed',state.playing)
@@ -267,15 +257,15 @@ deck.onclick=e=>{
 function paintNav(){
   paintObject()
   root.dataset.view=state.scene
-  frames.forEach((f,i)=>{f.inert=i!==state.scene})
-  all('nav button,.steps button').forEach(el=>{
-    if(Number(el.dataset.scene)===state.scene)el.setAttribute('aria-current',el.closest('nav')?'page':'step')
+  frames.forEach((f,i)=>{f.inert=i!==state.scene||f.style.opacity==='0'})
+  all('nav button').forEach(el=>{
+    if(Number(el.dataset.scene)===state.scene)el.setAttribute('aria-current','page')
     else el.removeAttribute('aria-current')
   })
-  $('#scroll span').textContent=t(state.scene===2?'return':'scroll')
-  $('#scroll i').className='icon '+(state.scene===2?'up':'down')
+  $('#scroll span').textContent=t(state.route>.974?'return':'scroll')
+  $('#scroll i').className='icon '+(state.route>.974?'up':'down')
   $('#scroll').setAttribute('aria-label',$('#scroll span').textContent)
-  $('#tune').inert=state.scene!==0
+  $('#tune').inert=state.route>.086
   request()
 }
 function fullState(){
@@ -287,7 +277,7 @@ function fullState(){
 function language(){
   root.lang=english?'en':'ru'
   $('#announce').textContent=t(['profile','projects','music'][state.scene])
-  document.title=english?'daen141kk — Northern Station':'daen141kk — Северная станция'
+  document.title='daen141kk'
   $('.language').setAttribute('aria-label',english?'Переключить на русский':'Switch to English')
   all('[data-i]').forEach(el=>{
     el.textContent=t(el.dataset.i)
@@ -300,7 +290,7 @@ function language(){
 }
 $('.language').onclick=()=>{english=!english;save('lang',english?'en':'ru');language()}
 $('#theme').onclick=()=>{light=!light;save('theme',light?'light':'dark');paintSettings()}
-$('#motion').onclick=()=>{state.reduced=!state.reduced;save('motion',state.reduced?'reduced':'full');paintSettings()}
+$('#motion').onclick=()=>{state.reduced=!state.reduced;save('motion',state.reduced?'reduced':'full');paintSettings();if(state.reduced)hide().then(()=>state.alignSection())}
 $('#full').onclick=async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{$('#full').hidden=true}
 }
@@ -313,7 +303,7 @@ $('#next').onclick=()=>audio.change((audio.index+1)%(unlocked?4:3))
 let opening
 function show(view){
   closeContact()
-  if(drawer.open||busy)return
+  if(drawer.open)return
   panel=view;drawer.dataset.panel=view;$('#panelTitle').textContent=t(view)
   for(const name of ['links','presence','secret'])$('#'+name).hidden=name!==panel
   drawer.showModal()
@@ -334,34 +324,13 @@ async function hide(){
   closing=false;state.paused=false;request()
 }
 all('[data-open]').forEach(el=>el.onclick=()=>show(el.dataset.open))
-$('.close').onclick=hide
+$('#drawer button.close').onclick=hide
 drawer.addEventListener('cancel',e=>{e.preventDefault();hide()})
 drawer.onclick=e=>{if(e.target===drawer)hide()}
 $('#unlock').onclick=async()=>{
   audio.change(3);await hide();go(2)
 }
 
-// Letter timing follows the distance from the left edge of the title.
-function titleIn(frame){
-  if(frame===frames[0])return
-  if(frame===frames[1]){state.enterTitle?.();return}
-  if(state.reduced)return
-  const heading=frame.querySelector('h1,h2')
-  const value=heading.textContent.replaceAll('\u00a0',' ')
-  heading.setAttribute('aria-label',value)
-  const letters=[...value].map(c=>{
-    const span=document.createElement('span')
-    span.className='letter';span.textContent=c===' '?'\u00a0':c
-    span.setAttribute('aria-hidden','true')
-    return span
-  })
-  heading.replaceChildren(...letters)
-  const fx=letters.map((el,i)=>el.animate([
-    {transform:'translateY(.17em)',clipPath:'inset(0 100% 0 -8%)',opacity:0},
-    {transform:'translateY(0)',clipPath:'inset(-10% -15% -10% -8%)',opacity:1}
-  ],{duration:680,delay:i*41,fill:'backwards',easing:'cubic-bezier(.2,.72,.24,1)'}))
-  Promise.all(fx.map(f=>f.finished)).then(()=>{if(heading.contains(letters[0])){heading.textContent=value;if(heading.id!=='name')heading.removeAttribute('aria-label')}})
-}
 function inspect(active){
   state.inspect=active
   const story=$('.project p')
@@ -373,7 +342,6 @@ function inspect(active){
   label.textContent=t(label.dataset.i)
   request()
 }
-$('#inspect').onclick=()=>inspect(!state.inspect)
 const count=$('#elapsed span'),tick=$('#second-hand'),title=$('.project .kicker')
 $('#second-marks').setAttribute('d',Array.from({length:83},(_,i)=>
   `M${i+.5} 0v${i%10===0||i===82?9:5}`).join(' '))
@@ -381,7 +349,7 @@ let lastTick=-1
 state.progress=(phase,sec,hold)=>{
   const mode=hold>.66?'frozen':phase>.5?'inside':'work'
   if(title.dataset.i!==mode){title.dataset.i=mode;title.textContent=t(mode)}
-  if(phase>.35&&lastTick!==Math.floor(sec)){
+  if(lastTick!==Math.floor(sec)){
     lastTick=Math.floor(sec)
     count.textContent=String(lastTick).padStart(2,'0')
     tick.setAttribute('d',`M${lastTick+.5} 0v12`)
@@ -389,83 +357,15 @@ state.progress=(phase,sec,hold)=>{
   frames[1].style.setProperty('--peek',smooth(Math.max(0,Math.min(1,(phase-.28)*2.1))))
 }
 const smooth=v=>v*v*(3-2*v)
-function go(index){
-  closeContact()
-  if(!state.entered||busy||drawer.open||index<0||index>2||index===state.scene)return
-  release()
-  inspect(false)
-  busy=true
-  const refocus=document.querySelector('main').contains(document.activeElement)&&document.activeElement.matches(':focus-visible')
-  document.querySelector('main').inert=true
-  const from=state.scene
-  state.freeze=false
-  const duration=state.reduced?0:Math.abs(index-from)===2?4300:Math.min(from,index)===0?3100:2250
-  const start=performance.now()
-  const swap=()=>{
-    if(refocus||document.activeElement?.matches('[data-scene]:focus-visible')){
-      const section=' [data-scene="'+index+'"]'
-      const inNav=document.activeElement.closest('nav')
-      $((inNav?'nav':'.steps')+section).focus({preventScroll:true})
-    }
-    state.scene=index;paintNav()
-    $('#announce').textContent=t(['profile','projects','music'][index])
-
-  }
-  let named=false
-  function move(now){
-    const u=duration?Math.max(0,Math.min(1,(now-start)/duration)):1
-    if(u>=.5&&state.scene===from)swap()
-    const phase=u<.5?u*2:2-u*2
-    const path=from+(index-from)*smooth(u)
-    state.travel=Math.min(1,path)
-    state.closeup=Math.max(0,path-1)
-    const reveal=1-smooth(Math.min(1,phase*1.86))
-    if(u>.70&&!named){titleIn(frames[index]);named=true}
-    frames[state.scene].style.opacity=reveal
-    $('#tune').style.opacity=1-smooth(Math.min(1,state.travel*6))
-    $('#shade').style.setProperty('--alpine',state.travel)
-    request()
-    if(u<1)requestAnimationFrame(move)
-    else{
-      frames.forEach(f=>f.style.removeProperty('opacity'))
-      document.querySelector('main').inert=false
-      busy=false
-    }
-  }
-  requestAnimationFrame(move)
-}
-all('[data-jump]').forEach(el=>el.onclick=async()=>{await hide();go(Number(el.dataset.jump))})
-all('[data-scene]').forEach(el=>el.onclick=()=>go(Number(el.dataset.scene)))
-$('#scroll').onclick=()=>go((state.scene+1)%3)
-let wheel=0,wheelAt=0
-addEventListener('wheel',e=>{
-  if(drawer.open||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
-  const now=performance.now()
-  if(now-wheelAt>180||wheel*e.deltaY<0)wheel=0
-  wheelAt=now
-  if(busy){wheel=0;return}
-  wheel+=e.deltaY*(e.deltaMode===1?22:1)
-  if(Math.abs(wheel)>=48){go(state.scene+Math.sign(wheel));wheel=0}
-},{passive:true})
-let swipe
-addEventListener('touchstart',e=>{
-  swipe=!drawer.open&&e.touches.length===1&&!e.target.closest('input,#tune')?e.touches[0]:null
-},{passive:true})
-addEventListener('touchend',e=>{
-  if(!swipe||e.touches.length)return
-  const dy=swipe.clientY-e.changedTouches[0].clientY,dx=swipe.clientX-e.changedTouches[0].clientX
-  if(Math.abs(dy)>42&&Math.abs(dy)>Math.abs(dx))go(state.scene+Math.sign(dy))
-  swipe=null
-},{passive:true})
-
+const go=bindJourney({state,frames,root,request,t,paintNav,inspect,release,closeContact,drawer,deck,$,all})
 // Press on the dial or numerals to suspend the escapement, snow and flags.
 addEventListener('pointerdown',e=>{
-  if(e.button!==0||state.scene!==1||busy||drawer.open||e.target.closest('button,a,input'))return
+  if(e.button!==0||state.route<.395||state.route>.635||drawer.open||e.target.closest('button,a,input'))return
   state.freeze=true
 })
 for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>state.freeze=false)
 addEventListener('keydown',e=>{
-  if(e.code==='Space'&&state.scene===1&&!drawer.open&&!busy&&!e.target.closest('button,a,input')){
+  if(e.code==='Space'&&state.scene===1&&!drawer.open&&!e.target.closest('button,a,input')){
     e.preventDefault();state.freeze=true
   }
 })
@@ -474,7 +374,7 @@ const tuner=$('#tune')
 let holding=false,holdFrame=0
 function hold(){
   closeContact()
-  if(holding||busy||drawer.open||state.scene!==0)return
+  if(holding||drawer.open||state.scene!==0)return
   holding=true
   const start=performance.now()
   cancelAnimationFrame(holdFrame)
@@ -510,18 +410,18 @@ tuner.onclick=e=>{
 }
 addEventListener('blur',release)
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&state.inspect&&!drawer.open){inspect(false);return}
+  if(e.key==='Escape'&&state.inspect&&!drawer.open){go(1);return}
   if(!state.entered||drawer.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return
   const keys={ArrowUp:state.scene-1,ArrowLeft:state.scene-1,PageUp:state.scene-1,ArrowDown:state.scene+1,ArrowRight:state.scene+1,PageDown:state.scene+1,Home:0,End:2}
   if(Object.hasOwn(keys,e.key)){e.preventDefault();go(keys[e.key])}
-  if(e.code==='Space'&&(e.target===tuner||e.target===document.body)&&state.scene===0){
+  if(e.code==='Space'&&(e.target===tuner||e.target===document.body)&&state.route<.076){
     e.preventDefault();if(!e.repeat)hold()
   }
 })
 addEventListener('keyup',e=>{if(e.code==='Space')release()})
 language()
 const entry=$('#entry'),enter=$('#entry-start'),indicator=$('#entry-loading')
-const siteControls=all('header,main,footer,.steps,#tune')
+const siteControls=all('header,main,footer,#route,#tune')
 siteControls.forEach(control=>{control.inert=true})
 enter.textContent=english?'Press to continue':enter.textContent
 indicator.setAttribute('aria-label',english?'Loading':'Загрузка')
@@ -533,14 +433,13 @@ Promise.allSettled([fonts, request.warm?.(), audio.preload()]).then(()=>{
   enter.hidden=false
   enter.focus({preventScroll:true})
 })
-enter.onclick=()=>{
+enter.onclick=event=>{
   state.entered=true
   audio.start()
   siteControls.forEach(control=>{control.inert=false})
-  if(enter.matches(':focus-visible'))$('header .home').focus({preventScroll:true})
+  if(event.detail===0)$('header .home').focus({preventScroll:true})
   else enter.blur()
   entry.classList.add('is-leaving')
-  setTimeout(()=>entry.remove(),state.reduced?0:340)
-  titleIn(frames[0])
+  setTimeout(()=>entry.remove(),state.reduced?0:500)
   request()
 }

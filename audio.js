@@ -1,24 +1,27 @@
-const tracks=['Gymnopedie No 1','Gymnopedie No 2','Gymnopedie No 3','Long Note Two']
+const tracks=['psiblades','Gymnopedie No 2','Gymnopedie No 3','Long Note Two']
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 export function createAudio(state,changed,count){
   const media=document.querySelector('#player')
   const scrub=document.querySelector('#seek'), pos=document.querySelector('#position'),end=document.querySelector('#duration')
   const cachedTracks=new Map()
-  const trackSource=index=>cachedTracks.get(index)??('assets/music/'+encodeURIComponent(tracks[index])+'.mp3')
+  const trackSource=index=>cachedTracks.get(index)??('assets/music/'+encodeURIComponent(tracks[index])+(index===0?'.m4a':'.mp3'))
   async function preload(){
-    const signal=AbortSignal.timeout(22000)
-    await Promise.allSettled(tracks.map(async (name,index)=>{
-      const response=await fetch(trackSource(index),{signal})
-      if(!response.ok)throw new Error(`Track unavailable: ${name}`)
-      const file=await response.blob()
-      cachedTracks.set(index,URL.createObjectURL(file))
-    }))
+    // Only the opening track is on the critical path. Keep direct URLs
+    // usable on browsers with restricted blob playback.
+    async function cache(index){
+      try{
+        const response=await fetch(trackSource(index),{signal:AbortSignal.timeout(index?30000:8000)})
+        if(response.ok)cachedTracks.set(index,URL.createObjectURL(await response.blob()))
+      }catch{}
+    }
+    await cache(0)
     media.src=trackSource(0)
+    for(let i=1;i<tracks.length;i++)cache(i)
     media.load()
   }
-  let track=0,desired=true,ctx,analyser,data,gain,windGain,attempt=0,volume=.42
+  let track=0,desired=true,ctx,analyser,data,gain,windGain,attempt=0,volume=.26
   media.volume=volume
-  function notify(){state.playing=!media.paused&&!media.ended;changed()}
+  function notify(){state.playing=!media.paused&&!media.ended;if(windGain&&!state.playing)windGain.setTargetAtTime(0,ctx.currentTime,.028);changed()}
   function meter(){
     if(!window.AudioContext)return
     if(!ctx)ctx=new AudioContext()
@@ -44,7 +47,7 @@ export function createAudio(state,changed,count){
       filter.type='lowpass';filter.frequency.value=260;filter.Q.value=.45
       const wind=ctx.createGain()
       wind.gain.value=.0007
-      noise.connect(filter).connect(wind).connect(ctx.destination)
+      noise.connect(filter).connect(wind).connect(gain)
       noise.start()
       windGain=wind.gain
       media.volume=1
@@ -54,6 +57,7 @@ export function createAudio(state,changed,count){
     const token=++attempt
     if(!state.entered||!desired||document.hidden)return
     try{
+      if(!ctx)meter()
       await media.play()
       if(token!==attempt||!desired)return
       notify()
@@ -138,7 +142,7 @@ export function createAudio(state,changed,count){
     addEventListener(name,wake,{passive:true,capture:true})
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){attempt++;media.pause();ctx?.suspend()}
-    else if(desired)start()
+    else if(desired&&state.entered){meter();start()}
   })
   const bars=[...document.querySelectorAll('.wave i')]
   let lastMeter=0
@@ -161,7 +165,7 @@ export function createAudio(state,changed,count){
     }
     if(ctx&&windGain&&ctx.state==='running'){
       const now=ctx.currentTime,alpine=Math.max(0,Math.min(1,(state.travel-.12)/.5))
-      windGain.setTargetAtTime(.0007+alpine*.0007,now,1.8)
+      if(state.playing)windGain.setTargetAtTime(.001+alpine*.0019,now,1.8)
     }
     return state.levels[3]
   }

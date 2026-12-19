@@ -51,32 +51,48 @@ export function createMaterials(){
     mirrorMatrix:{value:new T.Matrix4()},occlusion:{value:null},texel:{value:1/2048},lightSpace:{value:new T.Matrix4()}}
   const shader=(vertexShader,fragmentShader,opts={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader:noise+fragmentShader,...opts})
   const sky=shader(`
-    varying vec2 v;
-    void main(){v=uv;gl_Position=vec4(position.xy,.99999,1.);}
-  `,`
-    varying vec2 v;
+    varying vec3 direction;
     void main(){
-      vec2 p=(v-focus)*vec2(screen.x/screen.y,1.);
-      p+=.022*(mouse-.5)+drift;
-      float y=p.y;
-      float sun=.75*exp(-dot(p-vec2(.055,.014),p-vec2(.055,.014))*4.3);
-      vec2 f=p*vec2(2.4,4.9)+vec2(.017*t,2.4);
-      float cloud=fbm(f+fbm(f*.87+vec2(0.,.019*t))*1.6);
-      float wisps=fbm(f*vec2(2.6,4.1)+vec2(.031*t,0.));
-      float vapor=cloud*.81+wisps*.19;
-      float overcast=smoothstep(.04,.44,y+.56*(vapor-.46));
-      vec3 c=mix(vec3(.245,.342,.402),vec3(.039,.091,.128),overcast);
-      c+=vec3(.465,.542,.585)*sun*(1.12-.75*overcast-vapor*.44);
-      c+=vec3(.59,.71,.83)*(.53-vapor)*(.58+sun*.75);
-      c+=storm*vec3(.43,.58,.63)*sun;
-      c+=.07*exp(-abs(y+.16)*10.);
-      c=mix(c,vec3(.215,.29,.327)+sun*.16,exp(-abs(y+.197)*14.)*.78);
-      c+=.16*(wisps-.38)*exp(-abs(y+.142)*9.);
-      c*=1.-.33*smoothstep(.3,1.2,abs(p.x));
-      c+=.018*(hash(gl_FragCoord.xy)-.5);
-      c=mix(c,vec3(.41,.481,.567)+vec3(.31)*sun,.52*travel);
-      c+=freeze*vec3(.083,.103,.155);
-      gl_FragColor=vec4(max(c,vec3(.013,.032,.046)),1.);
+      vec4 view=inverse(projectionMatrix)*vec4(position.xy,1.,1.);
+      direction=view.xyz*mat3(viewMatrix);
+      gl_Position=vec4(position.xy,.99999,1.);
+    }
+  `,`
+    varying vec3 direction;
+    void main(){
+      vec3 ray=normalize(direction);
+      float y=ray.y;
+      vec2 p=vec2(atan(-ray.x,-ray.z)-.48,y);
+      vec3 source=normalize(vec3(-sin(.634),.155,-cos(.634)));
+      float d=distance(ray,source);
+      float disk=1.-smoothstep(.087-fwidth(d),.087+fwidth(d),d);
+      float air=exp(-d*4.3);
+      // The cloud deck stretches along the horizon. Both cameras sample
+      // the same volume so that the reflected sun follows the real one.
+      vec2 field=p*vec2(3.9,14.)+vec2(.009*t,17.92);
+      float cloud=fbm(field+.86*fbm(field*.69+vec2(.008*t,7.)));
+      float thread=fbm(field*vec2(2.4,6.1)+vec2(.017*t,.0)+cloud*2.7);
+      float body=.72*cloud+.28*thread;
+      float plume=smoothstep(.415,.75,body);
+      float high=smoothstep(.146,.491,y);
+      vec3 horizon=mix(vec3(1.,.479,.247),vec3(1.,.76,.564),smoothstep(.01,.24,y));
+      vec3 c=mix(horizon,vec3(.123,.143,.26),high);
+      c=mix(c,vec3(.044,.075,.17),smoothstep(.39,.88,y)*.86);
+      c+=vec3(.15,.077,.049)*exp(-abs(y-.29)*9.);
+      c+=vec3(1.,.74,.412)*(.39*air+.17*exp(-d*12.));
+      vec3 cloudColor=mix(vec3(.8,.32,.187),vec3(.255,.206,.325),high);
+      c=mix(c,cloudColor,plume*(.23+.46*high));
+      c+=vec3(.99,.52,.33)*(.13+.32*high)*smoothstep(.53,.73,thread)*(1.-plume);
+      c+=vec3(1.,.66,.35)*.12*smoothstep(.52,.67,body)*(1.-smoothstep(.56,.66,body));
+      c=mix(c,vec3(1.,.984,.816)-vec3(.0,.053,.085)*plume,disk*(1.-plume*.27));
+      c+=vec3(.07,.056,.031)*exp(-abs(d-.087)*34.);
+      float stars=step(.9986,hash(floor(p*720.)))*smoothstep(.41,.78,y);
+      c+=stars*.27;
+      float dusk=smoothstep(.06,.91,travel);
+      vec3 ice=mix(vec3(.68,.705,.79),vec3(.105,.157,.266),smoothstep(-.08,.41,y));
+      ice+=vec3(.52,.417,.33)*exp(-distance(ray,normalize(vec3(.422,.16,-.905)))*4.8)+(.48-body)*.29+.21*storm;
+      c=mix(min(c,vec3(1.)),ice,dusk)+freeze*vec3(.083,.103,.155);
+      gl_FragColor=vec4(c+.027*(hash(gl_FragCoord.xy)-.5),1.);
     }
   `,{depthWrite:false,depthTest:false})
   const solid=shader(`
@@ -108,6 +124,10 @@ export function createMaterials(){
       float type=paint.w;
       bool alpine=distance(pos,pass)<distance(pos,vec3(0.));
       float airDepth=smoothstep(24.,96.,distance(cameraPosition,pos));
+      if(type < -2.5){
+        float mist=exp(-max(pos.y,0.)*.83);
+        gl_FragColor=vec4(paint.rgb+vec3(.071,.052,.069)*mist+.026*noise(pos.xz*1.43),1.);return;
+      }
       if(type < -1.5){
         float dist=length(pos-cameraPosition);
         // Project striations along the rock face. The lee side keeps its
@@ -135,49 +155,25 @@ export function createMaterials(){
         float mist=clamp(.06+.125*paint.r+.18*smoothstep(65.,205.,dist)+valley*.4+bank*.17,.0,.93);
         vec3 haze=mix(vec3(.335,.441,.52),vec3(.6,.69,.79),travel);
         haze+=.18*(cloud-.45)+.1*storm;
-        gl_FragColor=vec4(mix(rock,haze,mist),1.);return;
+
+        float range=paint.r*.5;
+        vec3 layer=mix(vec3(.142,.103,.188),vec3(.68,.292,.235),range);
+        float light=smoothstep(.1,.98,sun)*(.08+.175*ice);
+        layer+=vec3(1.,.572,.32)*(light*(.67+seams*.36)+.18*bank+.12*valley);
+        layer+=vec3(.07,.043,.059)*(strata-.56+fractures*.32);
+        layer+=vec3(.129,.066,.028)*exp(-abs(atan(-pos.x,-pos.z)-.58)*5.);
+        layer=mix(layer,vec3(.989,.522,.312),range*.26*mist);
+        gl_FragColor=vec4(mix(layer,mix(rock,haze,mist),smoothstep(.06,.82,travel)),1.);return;
       }
       float shadow=shade(pos,n);
-      // Marine alloy. Fine abrasion and pitting are fixed to the model,
-      // while the reflection bands follow the eye and the light.
-      if(type>8.5){
-        vec2 st=obj.xy+obj.z*vec2(.51,.32);
-        float brushed=noise(st*vec2(.08,2.1));
-        float clouds=fbm(st*.078);
-        float wash=fbm(st*vec2(.41,.028));
-        float pits=1.-smoothstep(.10,.24,noise(st*.84));
-        float incidence=clamp(dot(n,v),0.,1.);
-        float edgeLight=pow(1.-incidence,3.);
-        float skyBand=exp(-abs(r.y-.17)*6.);
-        float shine=pow(max(0.,dot(n,h)),26.);
-        vec3 metal=paint.rgb*(.43+.58*max(0.,dot(n,l))+.15*n.y);
-        metal+=vec3(.32,.44,.53)*(.67*edgeLight+shine+.38*skyBand);
-        metal*=.76+.18*clouds+.15*brushed+.23*wash;
-        if(type<9.5){
-          float face=smoothstep(.72,.992,dot(n,vec3(.461,-.051,.886)));
-          float level=clamp(obj.y*.0134,0.,1.);
-          float sheen=exp(-abs(level-.48+.08*sin(.026*obj.x)+.33*v.y)*8.);
-          vec3 plate=mix(vec3(.48,.60,.675),vec3(.94,.976,1.),smoothstep(.0,.92,level));
-          plate+=vec3(.19,.21,.23)*sheen;
-          plate+=.12*(clouds-.5)+.113*(brushed-.5)+.125*(wash-.5);
-          plate+=.067*sin(v.x*12.+obj.x*.022+level*.74);
-          plate-=.17*pits;
-          vec3 bevel=vec3(.13,.21,.27)+vec3(.65,.77,.84)*max(0.,n.y)+.4*shine+.21*skyBand;
-          metal=mix(bevel,plate,face);
-          metal+=vec3(.33,.087,.047)*exp(-level*17.);
-        }else{
-          metal+=vec3(.045,.065,.08)*wash-.057*pits;
-          metal+=vec3(.175,.027,.014)*exp(-abs(obj.y+138.)*.099)*max(0.,n.z);
-          metal*=.49+.51*smoothstep(-300.,-90.,obj.y);
+      // Atmospheric perspective across the valley.
+      if(type<-.5 && travel<.73){
+        float depth=smoothstep(.08,.73,travel);
+        if(depth<.001){
+          vec3 bank=vec3(.113,.091,.171)+.038*max(n.y,0.);
+          bank+=vec3(.21,.105,.067)*exp(-max(pos.y,0.)*.29);
+          gl_FragColor=vec4(bank,1.);return;
         }
-        gl_FragColor=vec4(metal,1.);return;
-      }
-      if(type>7.5){
-        float face=smoothstep(.68,.99,dot(n,normalize(vec3(.462,0.,.887))));
-        vec3 enamel=mix(vec3(.085,.146,.19)+.36*max(0.,dot(n,l)),paint.rgb,face);
-        float glint=pow(max(0.,dot(h,n)),32.)+.24*pow(1.-abs(dot(v,n)),3.);
-        enamel+=glint*vec3(.69,.86,1.)+.052*noise(pos.xy*9.);
-        gl_FragColor=vec4(enamel,1.);return;
       }
       if(type<-.5){
         float snowNoise=fbm(pos.xz*4.1);
@@ -196,7 +192,7 @@ export function createMaterials(){
         float scoured=smoothstep(.12,.58,1.-n.y+.26*grain-.045*fine);
         snow*=.965+.16*(grain-.4)-scoured*.29;
         vec2 delta=pos.xz-machine.xz;
-        vec2 foot=vec2(dot(delta,vec2(.93937,-.34290)),dot(delta,vec2(.34290,.93937)));
+        vec2 foot=vec2(dot(delta,vec2(.81965,.57287)),dot(delta,vec2(-.57287,.81965)));
         float ao=length(max(abs(foot)-vec2(.100,.085),0.));
         snow*=.32+.68*smoothstep(.0,.032,ao);
         // Wind shears a fine sheet of spindrift across exposed snow.
@@ -215,7 +211,10 @@ export function createMaterials(){
         snow=mix(snow,haze,airDepth*.46);
         float foothills=exp(-abs(pos.y-1.6)*.33)*smoothstep(20.,50.,distance(cameraPosition,pos));
         snow=mix(snow,vec3(.17,.234,.265)+.09*hillNoise,foothills*.81);
-        gl_FragColor=vec4(snow,1.);
+
+        vec3 bank=vec3(.113,.091,.171)+.038*max(n.y,0.);
+        bank+=vec3(.21,.105,.067)*exp(-max(pos.y,0.)*.29);
+        gl_FragColor=vec4(mix(bank,snow,smoothstep(.08,.73,travel)),1.);
         return;
       }
       vec2 uv=obj.xy+obj.z*vec2(.682,.417);
@@ -236,17 +235,14 @@ export function createMaterials(){
       c+=smoothstep(.05,.4,r.y)*(.18+.6*steel)*paint.rgb;
       c+=exp(-abs(r.y-.3)*15.)*shine*vec3(.31,.41,.5);
       if(!alpine){
-        float dist=length(pos.xz);
-
-        float ring=abs(length(pos.xy-vec2(0.,5.72))-3.63);
-        float ao=smoothstep(-.2,1.6,pos.y);
-        c*=.47+.53*ao;
-        float red=.55*exp(-dist*1.5)+.175*exp(-ring*2.7)*max(0.,dot(n,normalize(vec3(-pos.x,5.72-pos.y,-pos.z))));
-        c+=vec3(1.,.092,.047)*red*(1.+energy*3.);
-        c+=vec3(.046,.066,.079)*exp(-abs(pos.y-.58)*1.6);
-        c+=vec3(.033,.039,.043)*smoothstep(5.,10.,pos.y)*max(0.,n.y);
-        float led=exp(-length(vec2(pos.x-.01,pos.y-2.2))*2.3);
-        c+=vec3(.56,.038,.015)*led;
+        float sideLight=max(0.,dot(n,normalize(vec3(-.84,.35,-.65))));
+        vec3 dark=vec3(.038,.033,.074)+.15*paint.rgb*(.41+.42*up+.34*weather);
+        float edge=pow(sideLight,3.)*mix(.085,.29,steel)*(.42+weather)*shadow;
+        dark+=vec3(1.,.432,.158)*(edge+.014*up*grit);
+        dark+=vec3(.21,.064,.03)*exp(-length(vec2(pos.x+.27,pos.y-2.37))*3.9);
+        if(type>1.5)dark=paint.rgb;
+        if(type>2.5)dark*=.75+.25*cos(t*3.);
+        gl_FragColor=vec4(dark,1.);return;
       }
       float rimLight=clamp(dot(n,normalize(vec3(.39,.73,-.84))),0.,1.);
       c+=vec3(.27,.34,.41)*pow(rimLight,3.)*mix(.5,1.,steel);
@@ -260,7 +256,7 @@ export function createMaterials(){
         c+=steel*vec3(.21,.25,.29)*(rim+glossy+.37*smoothstep(.35,.76,r.y));
         c+=vec3(.13,.15,.17)*exp(-abs(r.x+r.y*.7+.31)*4.)*steel;
         c+=.07*vec3(.52,.67,.91)*rim;
-        c+=vec3(.094,.032,.011)*exp(-abs(obj.y+1.69)*5.)*sound;
+        c+=vec3(.17,.067,.027)*exp(-abs(obj.y+1.69)*5.)*sound;
       }
       #endif
       if(type>1.5)c=paint.rgb*(1.+energy*.4);
@@ -270,7 +266,7 @@ export function createMaterials(){
       if(type>6.5)c=paint.rgb*(.43+.58*opening+.32*freeze);
       if(alpine)c=mix(c,vec3(.412,.493,.568),airDepth*.84);
       if(type>5.5&&type<6.5){
-        vec3 dye=tape<.5?vec3(.93,.235,.134):tape<1.5?vec3(.22,.669,.79):tape<2.5?vec3(.94,.656,.175):vec3(.613,.483,.92);
+        vec3 dye=tape<.5?vec3(.964,.272,.125):tape<1.5?vec3(.19,.62,.738):tape<2.5?vec3(.94,.656,.175):vec3(.613,.483,.92);
         c=dye*(.82+.21*dif);
       }
       c+=.024*(hash(gl_FragCoord.xy)-.5);
@@ -285,8 +281,8 @@ export function createMaterials(){
     void main(){
       world=(modelMatrix*vec4(position,1.)).xyz;
       vec2 p=world.xz;
-      world.y+=.073*sin(.84*p.y+.26*p.x+t*.74)+.062*cos(.61*p.y-.51*p.x-t*.81);
-      world.y+=.047*sin(p.x*1.63+p.y*2.09+t)+.052*sin(p.y*3.2+p.x*.72+t*1.4)+.036*cos(p.y*5.2-t*1.74);
+      world.y+=.021*sin(.84*p.y+.26*p.x+t*.74)+.014*cos(.61*p.y-.51*p.x-t*.81);
+      world.y+=.009*sin(p.x*1.63+p.y*2.09+t)+.013*sin(p.y*3.2+p.x*.72+t*1.4)+.007*cos(p.y*5.2-t*1.74);
       reflected=mirrorMatrix*vec4(world,1.);
       gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
     }
@@ -307,26 +303,21 @@ export function createMaterials(){
       float dist=length(world-cameraPosition);
       float s=ripple(p),dx=ripple(p+vec2(.045,0.))-s,dz=ripple(p+vec2(0.,.032))-s;
       float farSea=smoothstep(29.,90.,dist);
-      vec2 delta=vec2(dx*.225+dz*.06,dz*.54)*(1.-farSea);
+      vec2 delta=vec2(dx*.087+dz*.018,dz*.32)*(1.-farSea);
       vec3 reflection=texture2D(mirror,clamp(projected+delta,.003,.997)).rgb;
       vec3 eye=normalize(cameraPosition-world);
-      vec3 normal=normalize(vec3(-dx*1.95,1.,-dz*1.54));
-      float fresnel=.24+.50*pow(1.-clamp(dot(eye,normal),.0,1.),4.);
-      vec3 c=mix(vec3(.045,.109,.141),reflection,fresnel);
-      float crests=smoothstep(.68,.91,s+.35*abs(dz));
-      float spark=pow(max(0.,dot(normal,normalize(eye+vec3(-.44,.24,-.87)))),34.);
-      float coast=length(max(abs(p)-vec2(4.96,2.1),0.));
-      float wake=exp(-coast*.77)*smoothstep(.36,.88,s+.2*cos(coast*5.-t*1.71+noise(p)*3.));
-      c+=vec3(.49,.65,.76)*(crests*.47+smoothstep(.095,.28,dz)*.24+.42*wake);
-      c+=vec3(.32,.44,.55)*spark*(.3+.7*s);
-      c+=vec3(.012,.049,.063)*(1.-fresnel)*s;
-      float red=exp(-abs(p.x+dx*7.-.51*(p.y-2.7))*1.55)*smoothstep(.32,.68,s);
-      c+=vec3(.31,.43,.51)*smoothstep(.41,.82,s)*.33;
-      c+=vec3(.18,.22,.24)*smoothstep(.2,.48,abs(dz))*(1.-smoothstep(6.,11.,length(p)));
-      c+=vec3(.9,.064,.03)*red*(.51+energy)*(1.-smoothstep(.23,.49,travel));
-      c*=.6+.4*shade(world,vec3(0.,1.,0.));
-      c=mix(c,vec3(.206,.269,.304),farSea);
-
+      float fresnel=.27+.7*pow(1.-clamp(eye.y+.24*dz,0.,1.),4.);
+      vec3 c=mix(vec3(.065,.049,.097),reflection*vec3(1.,.901,.896),fresnel);
+      vec3 ray=normalize(vec3(-eye.x,eye.y,-eye.z));
+      float glint=distance(ray,normalize(vec3(-sin(.634),.155,-cos(.634))));
+      float light=exp(-abs(atan(eye.x,eye.z)-.634+dx*.33)*17.);
+      float spec=pow(max(0.,1.-glint*.68),20.)*smoothstep(.11,.60,s+dz);
+      c+=vec3(1.,.51,.218)*(.27*light+.83*spec)*smoothstep(.39,.72,s+dz);
+      c+=vec3(.164,.072,.089)*smoothstep(.51,.84,s)*(.55+dx);
+      c+=vec3(.028,.021,.036)*(hash(gl_FragCoord.xy)-.5);
+      c=mix(c,vec3(.343,.176,.198),.46*farSea);
+      c=mix(c,vec3(.101,.158,.22)+reflection*.41,smoothstep(.07,.72,travel));
+      if(screen.y>=screen.x)c*=.46;
       float fade=1.-smoothstep(42.,123.,dist);
       gl_FragColor=vec4(c,fade);
     }

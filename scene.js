@@ -1,9 +1,11 @@
+import {makeWordmark} from './type.js?v=24'
+import {makeSpiral} from './spiral.js?v=24'
 import * as T from './assets/three.js'
-import {createMaterials} from './materials.js?v=20'
-import {clockTitle} from './digits.js?v=20'
-import {macroLens} from './lens.js?v=20'
-import {createWatch} from './watch.js?v=20'
-import {stationModel,landscape,cassetteDeck,harborSign,ridges} from './models.js?v=20'
+import {createMaterials} from './materials.js?v=24'
+import {clockTitle} from './digits.js?v=24'
+import {macroLens} from './lens.js?v=24'
+import {createWatch} from './watch.js?v=24'
+import {stationModel,landscape,cassetteDeck,ridges} from './models.js?v=24'
 
 export function createScene(state){
   const canvas=document.querySelector('#ocean'),weather=document.querySelector('#weather')
@@ -20,6 +22,7 @@ export function createScene(state){
   const shoot=macroLens(renderer,camera)
   const reflection=new T.PerspectiveCamera(),rt=new T.WebGLRenderTarget(640,360)
   const {sky,solid,water,mist,u}=createMaterials()
+  const letters=makeWordmark(scene,u),ribbon=makeSpiral(renderer,u)
   const air=new T.Mesh(new T.PlaneGeometry(2,2),sky)
   air.frustumCulled=false;air.renderOrder=-10;scene.add(air)
   const fog=new T.Mesh(air.geometry,mist)
@@ -39,17 +42,17 @@ export function createScene(state){
     uniforms:u,defines:{PLAYER:1},side:T.DoubleSide
   })
   const station=stationModel(solid),clock=createWatch(u)
-  const sign=harborSign(solid),skyline=ridges(solid)
+  const skyline=ridges(solid)
   const drawDigits=clockTitle(document.querySelector('#project'),state)
   const island=station.group,snowfield=landscape(solid)
   const mountain=new T.Group()
-  mountain.position.set(-30.75,7.4,-48.9)
-  mountain.rotation.y=.88
+  mountain.position.set(24.8,7.4,-54.4)
+  mountain.rotation.y=-.08
   mountain.add(clock.group,snowfield)
   u.pass.value.copy(mountain.position)
   const instrument=cassetteDeck(playerMat,snowfield.userData.surface)
   mountain.add(instrument.group)
-  scene.add(island,mountain,skyline,sign)
+  scene.add(island,mountain,skyline)
   instrument.group.getWorldPosition(u.machine.value)
   const finish=u.machine.value,macroPos=new T.Vector3(),macroAim=new T.Vector3()
   const clockCenter=mountain.position.clone().add(clock.group.position)
@@ -100,67 +103,12 @@ export function createScene(state){
     air.visible=true;station.halo.visible=i===0
   }
   const origin=new T.Vector3(0,5.72,0),point=new T.Vector3(),aim=origin.clone()
-  const startPos=new T.Vector3(),endPos=new T.Vector3(),gate=new T.Vector3(-1.11,5.88,0)
-  const tangent=new T.Vector3(-.571,.167,-.807)
+  const startPos=new T.Vector3(),endPos=new T.Vector3(),gate=new T.Vector3(-3.31,5.88,0)
+  const tangent=new T.Vector3(-.075,.167,-.984)
   const mix=T.MathUtils.lerp,step=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
   let clockSpeed=0,opening=0,freeze=0,sector=0
   let clockTime=0,elapsedWeather=0
   const screenPoint=new T.Vector3(),edge=new T.Vector3()
-  function placeSign(){
-    const aspect=w/h,scale=portrait?Math.max(1.95,1.02/aspect):Math.max(1,1.41/aspect)
-    const pitch=Math.atan2(3.72,21.45),angle=.48,span=.68865*scale
-    const ratio=portrait?Math.min(.748,.57/aspect):Math.min(.393,.985/aspect)
-    const yOffset=portrait?.334:.047
-    const depth=portrait?1.94/(span*(yOffset*Math.cos(pitch)+.278*aspect*ratio)-Math.sin(pitch)):17.3
-    const width=span*depth*aspect*ratio
-    const yShift=yOffset*span*depth
-    const side=portrait?0:span*depth*aspect*(-.427)
-    const forward=21.45-depth*Math.cos(pitch)-yShift*Math.sin(pitch)
-    sign.position.set(Math.sin(angle)*forward+Math.cos(angle)*side,
-      2+Math.sin(pitch)*depth-yShift*Math.cos(pitch),
-      Math.cos(angle)*forward-Math.sin(angle)*side)
-    sign.userData.level=sign.position.y
-    sign.rotation.y=angle
-    sign.scale.setScalar(width/sign.userData.width)
-  }
-  const pads=[...document.querySelectorAll('.shortcuts a,.shortcuts button')]
-  const profile=document.querySelector('.profile')
-  const padPoint=new T.Vector3(),hover=new Float32Array(pads.length)
-  function moveDock(dt,p,reduce){
-    if(!sign.visible)return
-    sign.position.y=sign.userData.level+(reduce?0:.026*Math.sin(time*1.14))
-    sign.rotation.z=reduce?0:.005*Math.sin(time*.82)
-    sign.updateMatrixWorld()
-    const keys=sign.userData.keys
-    for(let i=0;i<keys.length;i++){
-      const cap=keys[i]
-      const over=state.selector===i||state.channel===i
-      hover[i]=mix(hover[i],over?1:0,reduce?1:1-Math.exp(-dt*12))
-      cap.position.z=5+11*hover[i]-(state.pushed===i?15:0)
-      cap.scale.setScalar(1+hover[i]*.102)
-      cap.children[0].visible=hover[i]>.14
-      if(p>.135)continue
-      padPoint.set(0,0,15);cap.localToWorld(padPoint).project(camera)
-      const px=(padPoint.x+1)*w*.5,py=(1-padPoint.y)*h*.5
-      const pad=pads[i]
-      pad.style.transform='translate3d('+px.toFixed(2)+'px,'+py.toFixed(2)+'px,0) translate(-50%,-50%)'
-      padPoint.set(52,0,15);cap.localToWorld(padPoint).project(camera)
-      const diameter=Math.max(42,Math.abs((padPoint.x+1)*w-2*px)/(1+hover[i]*.102))
-      pad.style.width=pad.style.height=diameter.toFixed(1)+'px'
-      if(state.channel===i){
-        padPoint.set(0,sign.userData.height,0)
-        sign.localToWorld(padPoint).project(camera)
-        state.placeContact(px,py,diameter*.5,(1-padPoint.y)*h*.5)
-      }
-    }
-    if(p<.135){
-      padPoint.set(-sign.userData.width*.5,sign.userData.height,0)
-      sign.localToWorld(padPoint).project(camera)
-      const sx=(1+padPoint.x)*w*.5,sy=(1-padPoint.y)*h*.5
-      profile.style.setProperty('--sx',Math.max(14,sx).toFixed(2)+'px')
-      profile.style.setProperty('--sy',(sy-Math.min(h*.027,26)).toFixed(2)+'px')
-    }
-  }
   // Project the actual transport keys. Hit regions keep following the moving case.
   const keyPositions=instrument.keys.map(()=>new T.Vector3())
   state.pickKey=(px,py)=>{
@@ -193,10 +141,10 @@ export function createScene(state){
     const fx=Math.min(devicePixelRatio,1.5)
     weather.width=Math.round(w*fx);weather.height=Math.round(h*fx)
     ctx.setTransform(fx,0,0,fx,0,0)
-    rt.setSize(Math.min(w,790),Math.min(h,480))
+    rt.setSize(Math.min(w,1024),Math.min(h,640))
     lastMirror=-1
-    placeSign()
     u.screen.value.set(w,h)
+    letters.place()
     request()
   }
   addEventListener('resize',resize)
@@ -208,6 +156,27 @@ export function createScene(state){
   function precipitation(dt,i,opacity){
     ctx.clearRect(0,0,w,h)
     if(state.reduced||opacity<.05)return
+    if(i===0){
+      const a=1-step(state.travel,.015,.17)
+      if(a<=0)return
+      // Swifts coast between flaps at three different depths.
+      ctx.strokeStyle='#251924'
+      ctx.lineCap='round'
+      const span=Math.min(h,w)
+      for(let j=0;j<7;j++){
+        const d=drops[j],speed=.007+.001*Math.sin(j)
+        const px=w*((.72+(time*speed+.015*j)%1.36)%1.36-.18)+span*((x-.5)*.021+.42*state.travel)
+        const py=h*(.356+Math.sin(j*15.3)*.016+Math.cos(time*.51+j)*.005-.005*j)+span*(y-.5)*.013
+        const size=span*(.005+.002*Math.sin(j*1.8))
+        const wing=size*(.35+.51*Math.sin(time*5.2+d.seed)*Math.max(0,Math.sin(time*1.6+j)))
+        ctx.globalAlpha=a*.85
+        ctx.lineWidth=Math.max(.65,size*.27)
+        ctx.beginPath();ctx.moveTo(px-size,py-wing);ctx.quadraticCurveTo(px-size*.43,py-wing*.93,px,py)
+        ctx.quadraticCurveTo(px+size*.51,py-wing*1.24,px+size,py-wing*1.16);ctx.stroke()
+      }
+      ctx.globalAlpha=1
+      return
+    }
     const snow=i!==0
     const n=Math.min(drops.length,Math.floor(w*h/(snow?1900:1300))+90)
     const flight=Math.sin(state.travel*Math.PI)
@@ -303,7 +272,6 @@ export function createScene(state){
   }
 
   const glint=new T.Vector3(),spring=new T.Vector3(),peek=new T.Vector3()
-  let inspection=0
   function render(now){
     raf=0
     if(document.hidden)return
@@ -321,9 +289,12 @@ export function createScene(state){
     }else{x=y=.5}
     const hold=reduce?0:state.hold
     const q=state.closeup
-    const inspectTarget=state.inspect&&i===1?1:0
-    inspection=reduce?inspectTarget:mix(inspection,inspectTarget,1-Math.exp(-dt*3.4))
-    const phase=step(inspection,0,1)*step(state.travel,.6,1)*(1-step(q,0,.24))
+    const route=state.route
+    const inside=step(route,.613,.702)
+    const deckView=route>.749
+    const phase=deckView?0:state.aperture
+    const seat=step(route,.856,.991)
+    const reveal=step(route,.797,.941)
     freeze=reduce?0:mix(freeze,Number(state.freeze&&i===1),1-Math.exp(-dt*5.2))
     if(freeze<.001)freeze=0
     clockSpeed=1-step(freeze,0,.91)
@@ -333,14 +304,18 @@ export function createScene(state){
     u.mouse.value.set(x,y);u.station.value=i
     u.storm.value=reduce?0:Math.pow(Math.max(0,Math.sin(time*.49-1.6)),122)*(.33+.06*Math.sin(time*16))
     // The station and the mountain share a world. Both remain in view as
-    // the camera crosses the opening just to the left of the signal beam.
+    // the camera flies past the western cables of the mast.
     const p=state.travel
     const through=Math.sin(Math.PI*p)
     u.travel.value=p
-    const cx=portrait?.5:.73+.01*p-.212*through**2-.09*Math.sin(Math.PI*q)-.03*q
+    // Ease to centre as the clock opens. In the concealed part of the
+    // spiral the lens changes from a full-size watch to a 10 mm spool.
+    const cx=portrait?.5:mix(.762,.51,step(p,.04,.62))+.038*Math.sin(phase*Math.PI)
     const spread=freeze*(1-phase)
-    const cy=(portrait?.30+.17*through:.451+.039*p)+.018*spread
-    const scale=portrait?Math.max(1.95,1.02*h/w):Math.max(1,(1.41+.22*q)*h/w)
+    const cy=portrait?.353-.04*p+.17*through+.184*inside-.205*reveal:
+      .438+.043*p+.018*spread+.014*inside-.104*reveal
+    const scale=portrait?mix(Math.max(1.42,.64*h/w),Math.max(1.74,(1.04-.147*reveal)*h/w),step(p,0,.8)):Math.max(1,(1.41+.22*q)*h/w)
+    camera.near=deckView?.003:.08
     camera.fov=360/Math.PI*Math.atan(Math.tan(Math.PI*19/180)*scale*(1+.11*through+.095*spread))
     camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h)
     u.focus.value.set(cx,1-cy)
@@ -348,7 +323,7 @@ export function createScene(state){
     const orbit=(x-.5)*(.029+.138*p-.014*nearPhone)+Math.sin(elapsedWeather*.19)*(.003+.006*p)
     const zoom=1-hold*(.109-.099*nearPhone)
     const lift=(y-.5)*(.53+.56*p-.47*nearPhone)+Math.sin(elapsedWeather*.45)*(.038-.029*nearPhone)
-    const departure=.48+orbit-hold*(.185-.179*nearPhone),arrival=.42+orbit
+    const departure=.48+orbit-hold*(.185-.179*nearPhone),arrival=-.54+orbit
     startPos.set(Math.sin(departure)*21.45*zoom,2+lift,Math.cos(departure)*21.45*zoom)
     endPos.set(Math.sin(arrival)*17.1*zoom,7.28+lift,Math.cos(arrival)*17.1*zoom).add(mountain.position)
     {
@@ -360,35 +335,39 @@ export function createScene(state){
       camera.position.addScaledVector(tangent,bend*(first?22:55))
       camera.position.addScaledVector(b,-bend).addScaledVector(a,bend)
       camera.position.y+=1.38*Math.sin(Math.PI*step(p,.286,1))
-      const yaw=mix(departure,arrival,p)+.197*through
+      const yaw=mix(departure,arrival,step(p,.068,.8))-.071*through
       const pitch=mix(Math.atan2(3.72-lift,21.45*zoom),Math.atan2(-1.56-lift,17.1*zoom),step(p,.36,.95))
       aim.set(-Math.sin(yaw),Math.tan(pitch),-Math.cos(yaw)).multiplyScalar(mix(21.45,17.1,p)*zoom).add(camera.position)
       u.drift.value.set((.48-yaw)*.62,(pitch-.17)*.44)
     }
-    if(q>0){
-      const theta=.64+orbit
-      macroPos.set(Math.sin(theta)*.381,.454+lift*.054,Math.cos(theta)*.381).add(finish)
-      macroAim.copy(finish)
-      const dolly=1-(Math.pow(23,1-q)-1)/22
-      camera.position.lerp(macroPos,dolly);aim.lerp(macroAim,dolly)
-      camera.position.y+=Math.sin(Math.PI*q)*.35*(1-q)
-      u.drift.value.x-=q*.16
-      u.drift.value.y-=q*.12
-    }
-    if(phase>0){
+    if(!deckView&&phase>0){
       spring.set(-.76,-.73,.43).multiplyScalar(1.18).applyQuaternion(clock.group.quaternion)
       spring.applyQuaternion(mountain.quaternion).add(clockCenter)
-      peek.set(Math.sin(arrival)*5.65,1.21,Math.cos(arrival)*5.65).add(spring)
+      const radius=mix(6.68,1.48,inside)
+      const angle=arrival-.34*Math.sin(phase*Math.PI)-.169*inside
+      peek.set(Math.sin(angle)*radius,radius*.21,Math.cos(angle)*radius).add(spring)
       aim.lerp(spring,phase);camera.position.lerp(peek,phase)
     }
+    if(deckView){
+      const theta=-.32+orbit-.52*(1-seat)
+      macroAim.set(-1.366,.465,1.04+instrument.lift(route))
+      instrument.group.localToWorld(macroAim)
+      macroAim.lerp(finish,step(route,.823,.942))
+      const distance=.043+.627*reveal**2
+      const pitch=1.44-.52*reveal
+      macroPos.set(Math.sin(theta)*Math.cos(pitch),Math.sin(pitch),Math.cos(theta)*Math.cos(pitch))
+      macroPos.multiplyScalar(distance).add(macroAim)
+      camera.position.copy(macroPos);aim.copy(macroAim)
+    }
+    if(!deckView){
     aim.x+=(x-.5)*(.23-.225*q-.18*nearPhone);aim.y-=(y-.5)*(.17-.165*q-.13*nearPhone)
+    }
     camera.lookAt(aim)
-    camera.rotateZ(-.038*through*Math.sin(p*Math.PI*2))
+    camera.rotateZ(-.078*through*Math.sin(p*Math.PI*2)+.18*Math.sin(Math.PI*phase)+.36*(inside-reveal))
     camera.updateMatrixWorld()
-    sign.visible=p<.28
-    moveDock(dt,p,reduce)
+    letters.mesh.visible=false
     island.visible=p<.65
-    station.halo.material.uniforms.power.value=hold*2.7
+    station.halo.material.uniforms.power.value=.63+.42*Math.cos(elapsedWeather*2.87)+hold*2.7+(reduce?0:u.sound.value*.78)
     screenPoint.copy(clockCenter).project(camera)
     const dx=x*w-(screenPoint.x+1)*w*.5,dy=(1-screenPoint.y)*h*.5-y*h
     const radius=4*h/(.68865*scale*17.1)
@@ -409,9 +388,10 @@ export function createScene(state){
     if(p>.35)instrument.animate(elapsedWeather,dt,state)
     if(q>0)projectControls()
     fog.visible=false
-    shadows(q>.76?2:p>.32?1:0,time)
-    if(i===0&&p<.275){
-      point.set(0,3.98,0).project(camera)
+    shadows(deckView?2:p>.32?1:0,time)
+    target.hidden=route>=.087
+    if(!target.hidden){
+      point.set(0,8.35,0).project(camera)
       target.style.transform='translate3d('+((point.x+1)*w*.5).toFixed(2)+'px,'+((1-point.y)*h*.5).toFixed(2)+'px,0) translate(-50%,-22px)'
     }
     // Render a reflected view of the island, then project it onto the displaced water mesh.
@@ -434,13 +414,15 @@ export function createScene(state){
     sea.visible=p<.88
     fog.visible=cut>.01
     u.cut.value=cut
-    shoot(scene,q,phase)
+    letters.update(route<.088)
+    shoot(scene,deckView?reveal:0,phase*(1-inside))
+    ribbon(route,w,h,reduce)
     if(!body.classList.contains('ready'))body.classList.add('ready')
-    precipitation(dt*clockSpeed,i,(1-.24*cut)*(1-.99*through**16))
+    precipitation(dt*clockSpeed,i,(1-.24*cut)*(1-.99*through**16)*(1-inside+reveal))
     if(i===1){
       drawDigits(now,time,freeze)
-      const fade=step(p,.85,1)*(1-step(q,0,.21))
-      if(fade>.01&&!reduce)readouts(fade,phase)
+      const fade=step(p,.89,1)*(1-step(q,0,.21))
+      if(fade>.01&&!reduce)readouts(fade*(1-inside),phase)
     }
     if(!reduce&&!state.paused&&elapsed<300&&time>2){
       frames++;total+=elapsed
@@ -460,14 +442,13 @@ export function createScene(state){
     try{
       for(const [sceneIndex,travel,closeup,inspect] of [[0,0,0,false],[1,1,0,false],[1,1,0,true],[2,1,1,false]]){
         await new Promise(resolve=>requestAnimationFrame(resolve))
-        Object.assign(state,{scene:sceneIndex,travel,closeup,inspect})
-        inspection=Number(inspect)
+        Object.assign(state,{scene:sceneIndex,travel,closeup,inspect,aperture:Number(inspect),route:closeup?1:inspect?.611:travel?.426:0})
         last=0
         render(performance.now())
       }
+      ribbon(.745,w,h,state.reduced)
     }finally{
-      Object.assign(state,{scene:0,travel:0,closeup:0,inspect:false})
-      inspection=0
+      Object.assign(state,{scene:0,travel:0,closeup:0,inspect:false,aperture:0,route:0})
       last=0
       lastMirror=lastShadow=-1
       render(performance.now())

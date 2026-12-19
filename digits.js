@@ -52,10 +52,9 @@ export function clockTitle(element,state){
     g.restore()
   }
 
-  let start=0,stable=false
-  state.enterTitle=()=>{start=performance.now();stable=false}
+  let stable=false
   return (now,t,hold)=>{
-    const amount=state.reduced?1:s((now-start)/930,0,1)
+    const amount=state.reduced?1:s((state.route-.303)/.082,0,1)
     if(stable&&amount===1&&!hold)return
     g.clearRect(0,0,1550,420)
     wordmark(91,33,1368,amount,t,hold)
