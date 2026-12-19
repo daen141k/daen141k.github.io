@@ -1,12 +1,12 @@
-import {makeWordmark} from './type.js?v=29'
+import {makeWordmark} from './type.js?v=30'
 import * as T from './assets/three.js'
-import {createMaterials} from './materials.js?v=29'
-import {clockTitle} from './digits.js?v=29'
-import {macroLens} from './lens.js?v=29'
-import {createWatch} from './watch.js?v=29'
-import {stationModel,ridges} from './models.js?v=29'
+import {createMaterials} from './materials.js?v=30'
+import {clockTitle} from './digits.js?v=30'
+import {macroLens} from './lens.js?v=30'
+import {createWatch} from './watch.js?v=30'
+import {stationModel,ridges} from './models.js?v=30'
 
-import {makePasses} from './passes.js?v=29'
+import {makePasses} from './passes.js?v=30'
 
 export function createScene(state,links){
   const canvas=document.querySelector('#ocean'),weather=document.querySelector('#weather')
@@ -176,7 +176,7 @@ export function createScene(state,links){
     const snow=i!==0
     const n=Math.min(drops.length,Math.floor(w*h/(snow?1900:1300))+90)
     const flight=Math.sin(state.travel*Math.PI)
-    const speed=Math.min(h,950)*(snow?.084:1.04)*(1-.83*u.freeze.value)
+    const speed=.77*Math.min(h,950)*(snow?.084:1.04)*(1-.83*u.freeze.value)
     const air=wind*.14+(snow?-.52:-.24)
     ctx.strokeStyle='#dca68c';ctx.fillStyle='#ffdfbb'
     ctx.lineCap='round'
@@ -226,7 +226,7 @@ export function createScene(state,links){
     if(!reduce){
       time+=dt
       const ease=1-Math.exp(-dt*5.2)
-      x+=(mx-x)*ease;y+=(my-y)*ease
+      x+=(.5+(mx-.5)*.51-x)*ease;y+=(.5+(my-.5)*.51-y)*ease
       wind+=((mx-x)*3.2-wind)*ease
 
     }else{x=y=.5}
@@ -237,7 +237,7 @@ export function createScene(state,links){
     const glide=clamp(state.slide/(links.length-1),0,1)
     const sweep=passage*Math.sin(glide*Math.PI)
     const beat=reduce?0:state.levels?.[3]||0
-    const crossing=passage*Math.sin(Math.PI*state.slide)**2
+    const framing=step(state.unseal,0,.81)
     freeze=reduce?0:mix(freeze,Number(state.freeze&&i===2),1-Math.exp(-dt*5.2))
     if(freeze<.001)freeze=0
     clockSpeed=1-step(freeze,0,.91)
@@ -253,26 +253,26 @@ export function createScene(state,links){
     const pan=step(p,0,.51)
     const spread=freeze*(1-phase)
     const finish=step(glide,.73,1)
-    const shift=mix((portrait?.215:.242)*Math.cos(glide*Math.PI*1.24),portrait?.026:.165,finish)
-    const cx=(portrait?.5:mix(.762,.5,pan)+.097*phase)+passage*shift
-    const cy=(portrait?.353-.028*p+.11*through:.438+.044*p+.045*through+.012*spread)-(portrait?.031:.092)*passage
-    const scale=portrait?mix(Math.max(1.42,.64*h/w),Math.max(1.74,1.04*h/w),step(p,.1,.86)):Math.max(1,1.41*h/w)
+    const shift=mix((portrait?.07:.105)*Math.cos(glide*Math.PI),portrait?.015:.123,finish)
+    const cx=(portrait?.5:mix(.762,.5,pan)+.162*framing+.037*phase)+passage*shift
+    const cy=(portrait?.353-.059*p+.065*through:.438+.051*p+.018*through+.006*spread)-(portrait?.023:.05)*passage
+    const scale=portrait?mix(Math.max(1.42,.64*h/w),Math.max(1.88,1.05*h/w),step(p,.1,.86)):Math.max(1,1.41*h/w)+framing*(.142+Math.max(0,1.68-w/h)*.49)
     camera.near=.08
-    camera.fov=360/Math.PI*Math.atan(Math.tan(Math.PI*19/180)*scale*(1+.028*through+.052*crossing+.055*sweep+.082*spread-.069*Math.sin(phase*Math.PI)))
+    camera.fov=360/Math.PI*Math.atan(Math.tan(Math.PI*19/180)*scale*(1+.015*through+.012*sweep+.025*spread))
     camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h)
     u.focus.value.set(cx,1-cy)
     const nearPhone=portrait?1-step(p,0,.4):0
-    const orbit=(x-.5)*(.029+.138*p-.014*nearPhone)+Math.sin(elapsedWeather*.19)*(.003+.006*p)
+    const orbit=(x-.5)*(.029+.138*p-.014*nearPhone)+Math.sin(elapsedWeather*.19)*(.001+.0015*p)
     const lift=(y-.5)*(.53+.56*p-.47*nearPhone)+Math.sin(elapsedWeather*.45)*(.038-.029*nearPhone)
     const yaw=.48+orbit
-    const pitch=Math.atan2(3.72-lift,21.45)-.056*Math.sin(Math.PI*pan)
+    const pitch=Math.atan2(3.72-lift,21.45)-.027*Math.sin(Math.PI*pan)
     path.getPoint(p,camera.position)
     // Arc gently around the subject without losing it when the visitor
     // pauses to look around. The cable stays on the right of the lens.
     base.set(Math.sin(yaw)*21.45,2,Math.cos(yaw)*21.45).sub(quay)
     camera.position.addScaledVector(base,1-pan)
     camera.position.addScaledVector(east,pan*(orbit*14-3.85*state.aperture))
-    camera.position.addScaledVector(east,passage*(-3.9+3.4*glide)-3.95*sweep)
+    camera.position.addScaledVector(east,passage*(-4.9+1.6*glide)-2.01*sweep)
     camera.position.y+=lift+passage*(.81+.32*Math.cos(glide*Math.PI*2))
     bearing.subVectors(clockCenter,camera.position).normalize()
     track.set(-Math.sin(yaw),Math.tan(pitch),-Math.cos(yaw)).normalize().lerp(bearing,step(p,.015,.61)).normalize()
@@ -282,16 +282,15 @@ export function createScene(state,links){
     if(phase>0){
       spring.set(-.76,-.73,.43).multiplyScalar(1.18).applyQuaternion(clock.group.quaternion)
       spring.applyQuaternion(orrery.quaternion).add(clockCenter)
-      const radius=6.68
-      const angle=due+orbit-.32-.32*Math.sin(phase*Math.PI)
+      const radius=7.65
+      const angle=due+orbit-.29-.12*Math.sin(phase*Math.PI)
       peek.set(Math.sin(angle)*radius,radius*.21,Math.cos(angle)*radius).add(spring)
       aim.lerp(spring,phase);camera.position.lerp(peek,phase)
     }
     aim.x+=(x-.5)*(.23-.18*nearPhone)
     aim.y-=(y-.5)*(.17-.13*nearPhone)
     camera.lookAt(aim)
-    const roll=-.055*through*Math.sin(p*Math.PI*2)+.105*Math.sin(Math.PI*phase)
-      +passage*(.026*Math.sin(2*Math.PI*state.slide)+.04*Math.cos(glide*Math.PI))
+    const roll=-.009*through+.017*Math.sin(Math.PI*phase)
     camera.rotateZ(roll)
     camera.updateMatrixWorld()
     const preview=gallery&&passes.layout(w,h,state,x,y,elapsedWeather,dt)
@@ -312,7 +311,7 @@ export function createScene(state,links){
     clock.group.visible=!gallery&&u.eclipse.value>.00001
     station.halo.material.uniforms.power.value=.63+.42*Math.cos(elapsedWeather*2.87)+(reduce?0:u.sound.value*.78)
     screenPoint.copy(clockCenter).project(camera)
-    const dx=x*w-(screenPoint.x+1)*w*.5,dy=(1-screenPoint.y)*h*.5-y*h
+    const dx=mx*w-(screenPoint.x+1)*w*.5,dy=(1-screenPoint.y)*h*.5-my*h
     const radius=4*h/(.68865*scale*17.1)
     const distance=Math.hypot(dx,dy)/radius
     const focus=(active?(1-step(distance,.56,1.38)):0)

@@ -1,14 +1,14 @@
-import {bindJourney} from './journey.js?v=29'
-import {createScene} from './scene.js?v=29'
-import {createAudio} from './audio.js?v=29'
-import {connectDiscord} from './discord.js?v=29'
+import {bindJourney} from './journey.js?v=30'
+import {createScene} from './scene.js?v=30'
+import {createAudio} from './audio.js?v=30'
+import {connectDiscord} from './discord.js?v=30'
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement, drawer=$('#drawer'), frames=all('.frame')
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const words={
-  channel:['Профиль','Profile'],ask:['Анонимный вопрос','Ask anonymously'],
+  volume:['Громкость','Volume'],channel:['Профиль','Profile'],ask:['Анонимный вопрос','Ask anonymously'],
   path:['Прокрутка','Scroll position'],
   profile:['Профиль','Profile'],projects:['17:83','17:83'],social:['Соцсети','Socials'],
   navigation:['Разделы','Sections'],menu:['Меню','Menu'],all:['Все ссылки','All links'],
@@ -187,6 +187,7 @@ function paintAudio(){
   const label=state.audioError?t('error'):t(playing?'on':'off')+' · psiblades'
   $('#sound').setAttribute('aria-label',label)
   $('#sound').title=label
+  $('#sound i').className='icon '+(playing?'pause':'play')
   $('#sound > span:last-child').textContent=label
   request()
 }
@@ -236,6 +237,17 @@ $('#full').onclick=async()=>{
 }
 document.addEventListener('fullscreenchange',fullState)
 $('#sound').onclick=()=>audio.toggle()
+function volumePanel(open){
+  $('#mixer').classList.toggle('open',open)
+  $('#show-volume').setAttribute('aria-expanded',String(open))
+}
+$('#show-volume').onclick=()=>volumePanel(!$('#mixer').classList.contains('open'))
+addEventListener('pointerdown',e=>{if(!e.target.closest('#mixer'))volumePanel(false)})
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('#mixer').classList.contains('open')){
+    volumePanel(false);$('#show-volume').focus();e.stopImmediatePropagation()
+  }
+})
 
 let opening
 function show(view){
@@ -287,7 +299,7 @@ state.progress=(sec,hold)=>{
 const go=bindJourney({state,frames,root,request,t,paintNav,inspect,hide,closeContact,drawer,passes,$,all})
 // Press on the dial or numerals to suspend the escapement and the wind.
 addEventListener('pointerdown',e=>{
-  if(e.button!==0||state.route<.38||state.route>.635||drawer.open||e.target.closest('button,a,input'))return
+  if(e.button!==0||state.route<.38||state.route>.635||drawer.open||e.target.closest('button,a,input,#mixer'))return
   state.freeze=true
 })
 for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>state.freeze=false)
@@ -314,7 +326,7 @@ addEventListener('keydown',e=>{
 })
 language()
 const entry=$('#entry'),enter=$('#entry-start'),indicator=$('#entry-loading')
-const siteControls=all('header,main,footer,#route')
+const siteControls=all('header,main,footer,#route,#mixer')
 siteControls.forEach(control=>{control.inert=true})
 enter.textContent=english?'Press to continue':enter.textContent
 indicator.setAttribute('aria-label',english?'Loading':'Загрузка')

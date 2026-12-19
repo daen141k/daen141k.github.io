@@ -10,7 +10,31 @@ export function createAudio(state,changed){
     media.load()
   }
   let desired=true,ctx,analyser,data,gain,windGain,attempt=0,volume=.26
-  media.volume=volume
+  const level=document.querySelector('#volume')
+  const panel=document.querySelector('#mixer')
+  const readout=document.querySelector('#vol-readout')
+  function setVolume(value,persist=true){
+    const percent=Math.max(0,Math.min(100,Math.round(value)))
+    volume=percent/100
+    level.value=percent
+    level.setAttribute('aria-valuetext',percent+'%')
+    readout.textContent=String(percent).padStart(2,'0')
+    panel.style.setProperty('--volume',percent+'%')
+    if(gain){
+      gain.gain.cancelScheduledValues(ctx.currentTime)
+      gain.gain.setTargetAtTime(volume,ctx.currentTime,.018)
+    }else media.volume=volume
+    if(persist)try{localStorage.setItem('bio-volume',String(percent))}catch{}
+  }
+  let saved
+  try{saved=localStorage.getItem('bio-volume')}catch{}
+  setVolume(saved!==null&&Number.isFinite(Number(saved))?Number(saved):26,false)
+  level.oninput=()=>setVolume(level.valueAsNumber)
+  panel.addEventListener('wheel',e=>{
+    if(e.ctrlKey||!e.deltaY)return
+    e.preventDefault()
+    setVolume(level.valueAsNumber-Math.sign(e.deltaY)*3)
+  },{passive:false})
   function notify(){state.playing=!media.paused&&!media.ended;if(windGain&&!state.playing)windGain.setTargetAtTime(0,ctx.currentTime,.028);changed()}
   function meter(){
     if(!window.AudioContext)return
@@ -101,7 +125,7 @@ export function createAudio(state,changed){
   media.loop=true
   media.onerror=()=>{state.audioError=true;notify()}
   function wake(e){
-    if(e.target.closest?.('#sound'))return
+    if(e.target.closest?.('#mixer'))return
     if(!state.entered||!desired||state.audioError)return
     meter()
     if(media.paused)start()
@@ -112,8 +136,6 @@ export function createAudio(state,changed){
     if(document.hidden){attempt++;media.pause();ctx?.suspend()}
     else if(desired&&state.entered){meter();start()}
   })
-  const bars=[...document.querySelectorAll('.wave i')]
-  let lastMeter=0
   state.levels=new Float32Array(24)
   state.sample=()=>{
     state.mixFlight?.()
@@ -122,15 +144,6 @@ export function createAudio(state,changed){
       const bin=Math.round(1+i*.7+i*i*.066)
       const level=analyser&&state.playing?Math.max(0,(data[bin]-42)/195):0
       state.levels[i]+=(level-state.levels[i])*.28
-    }
-    const now=performance.now()
-    if(now-lastMeter>42&&analyser&&!state.reduced){
-      lastMeter=now
-      bars.forEach((bar,i)=>{
-        const offset=i*2
-        const level=Math.max(state.levels[offset],state.levels[offset+1],state.levels[offset+2])
-        bar.style.setProperty('--level',(.25+1.15*level).toFixed(2))
-      })
     }
     if(ctx&&windGain&&ctx.state==='running'){
       const now=ctx.currentTime,alpine=Math.max(0,Math.min(1,(state.travel-.12)/.5))

@@ -3,11 +3,6 @@ import * as T from './assets/three.js'
 // The front is printed once. Red encodes the raised mark, green the
 // lettering and blue the fine rules. All the light moves in object space.
 const ratio=.71
-// Anodised edges. The fourth component marks the split housing of the watch.
-const finishes=[
-  [.11,.72,1,0], [.76,.84,.91,0], [.15,.41,1,0], [.45,.42,1,0],
-  [.99,.21,.23,0], [.05,.58,.98,0], [.76,.39,1,0], [1,.455,.14,1]
-]
 const identifiers={Lostik:'L',FunPay:'FP','guns.lol':'G'}
 async function print(link,index,total){
   const name=link.firstChild.textContent,handle=link.children[1].textContent
@@ -18,16 +13,8 @@ async function print(link,index,total){
   const monogram=()=>{
     ink.fillStyle='red'
     ink.textAlign='center'
-    ink.save()
-    ink.translate(384,625)
-    ink.scale(.82,1.06)
     ink.font='400 226px unbounded, sans-serif'
-    ink.lineJoin='round'
-    ink.lineWidth=7
-    ink.strokeStyle='red'
-    ink.strokeText(glyph,0,0,330)
-    ink.fillText(glyph,0,0,330)
-    ink.restore()
+    ink.fillText(glyph,384,618,316)
   }
   const dial=link.hasAttribute("data-dial")
   if(!dial&&identifiers[name])monogram()
@@ -45,26 +32,13 @@ async function print(link,index,total){
   }
   ink.fillStyle='#00ff00'
   ink.textAlign='left'
-  function heading(value,x,y,width,sx,sy,weight){
-    ink.save()
-    ink.translate(x,y)
-    ink.scale(sx,sy)
-    ink.strokeStyle=ink.fillStyle
-    ink.lineJoin='round'
-    ink.lineWidth=weight
-    ink.strokeText(value,0,0,width)
-    ink.fillText(value,0,0,width)
-    ink.restore()
-  }
-  ink.font='400 81px unbounded, sans-serif'
-  ink.letterSpacing='3.2px'
-  heading(name,54,137,575,.85,1.115,1.95)
-  ink.letterSpacing='0px'
-  ink.font='400 42px ibm-plex-mono, monospace'
-  heading(handle,56,1001,470,.952,1.064,.95)
-  ink.textAlign='right'
-  ink.font='400 31px ibm-plex-mono, monospace'
-  heading(String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),704,998,162,.95,1.065,1.1)
+  // Type lives on the lower tab. The punch marks double as position indicators.
+  ink.font='400 76px unbounded, sans-serif'
+  ink.fillText(name,54,900,644)
+  ink.font='400 43px ibm-plex-mono, monospace'
+  ink.fillText(handle,56,993,480)
+  ink.font='400 36px ibm-plex-mono, monospace'
+  ink.fillText(String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),56,111)
   ink.strokeStyle='#00ff00'
   ink.lineWidth=7
   ink.beginPath()
@@ -77,13 +51,18 @@ async function print(link,index,total){
   }
   ink.stroke()
   ink.fillStyle='#0000ff'
-  ink.fillRect(56,198,656,2)
-  ink.fillRect(56,883,656,2)
-  // 83 scale divisions follow the same spacing as the watch dial.
-  ink.translate(384,540)
-  for(let i=0;i<83;i++){
-    ink.fillRect(-1.4,-303,2.8,i%5===0?21:8)
-    ink.rotate(2*Math.PI/83)
+  ink.fillRect(56,178,656,2)
+  for(let i=0;i<total;i++){
+    ink.fillStyle=i===index?'#00ff00':'#0000ff'
+    ink.fillRect(552+i*20,985-(i===index?34:14),9,i===index?38:18)
+  }
+  if(dial){
+    ink.translate(384,540)
+    ink.fillStyle='#0000ff'
+    for(let i=0;i<83;i++){
+      ink.fillRect(-1.4,-279,2.8,i%5===0?18:7)
+      ink.rotate(2*Math.PI/83)
+    }
   }
   const plate=new T.CanvasTexture(page)
   plate.anisotropy=4
@@ -101,7 +80,7 @@ const vertexShader=`
   }
 `
 const fragmentShader=`
-  uniform vec4 enamel;
+  uniform float dial;
   uniform sampler2D ink;
   uniform float focus,lift,beat,falloff,halfPlate,split;
   varying vec3 vLocal,norm,eye;
@@ -120,7 +99,7 @@ const fragmentShader=`
     float angle=atan(p.y,p.x);
     float d=length(p);
     if(halfPlate!=0. && p.y*halfPlate<0.)discard;
-    vec3 tint=enamel.rgb;
+    vec3 tint=vec3(.67);
     float spec=pow(max(0.,1.-abs(r.x+.47*r.y+.31)),4.);
     float soft=pow(max(0.,1.-abs(r.y-.13)),4.);
     float plume=.5+.5*sin(r.x*5.2+r.y*3.+.15*sin(angle*2.));
@@ -133,31 +112,44 @@ const fragmentShader=`
     float grit=grain(floor(p*1640.))-.5;
     float broad=.048*soft+.023*plume+.016*p.y;
     vec3 c=vec3(.095,.1,.113)+broad+grit*.031+spec*.043;
-    float seat=1.-smoothstep(.242,.242+pixel,d);
-    c=mix(c,vec3(.074,.079,.092)+.024*cut+.044*plume+.022*spec+grit*.023,seat);
-    float ring=abs(d-.238);
-    float edge=1.-smoothstep(.006,.006+pixel,ring);
-    c=mix(c,steel*.68,edge);
-    c+=tint*(.48+.38*polish+.26*beat)*exp(-abs(d-.245)*470.);
-    c=mix(c,white,stamp.b*.42);
+    // Hairline brushing on the graphite face. A milled opening through
+    // both layers catches highlights along its lower edge.
+    vec2 slot=vec2(max(0.,abs(p.x)-.048),p.y-.409);
+    float slotEdge=length(slot)-.013;
+    if(slotEdge<0.)discard;
+    c+=steel*exp(-abs(slotEdge-.002)*316.)*(.46-.31*sign(slot.y));
+    float tooth=length(vec2(abs(p.x)-.359,p.y+.225))-.021;
+    if(tooth<0.)discard;
+    c+=steel*.47*exp(-abs(tooth-.002)*421.);
+    float brush=grain(vec2(floor(p.x*24.),floor(p.y*1050.)))-.5;
+    c+=.026*brush;
+    float rimline=abs(p.y+.225);
+    if(abs(p.x)<.321)c+=vec3(.24)*exp(-rimline*690.);
+    c*=1.-.24*smoothstep(.22,.23,-p.y);
+    if(dial>.5){
+      float ring=abs(d-.238);
+      c=mix(c,steel*.68,1.-smoothstep(.006,.006+pixel,ring));
+    }
+    c=mix(c,white,stamp.b*.4);
     float rim=texture2D(ink,uv+vec2(.002,.003)).r-texture2D(ink,uv-vec2(.002,.003)).r;
     float shadow=texture2D(ink,uv+vec2(-.008,.011)).r;
-    vec3 foil=vec3(.699,.715,.736)+.14*plume+.18*spec+.10*polish+.045*grit;
+    float glint=smoothstep(.1,.7,cos((p.y+.22*p.x)*16.+2.2*r.x-1.6*r.y));
+    vec3 foil=vec3(.59+.19*glint+.088*plume+.11*spec+.08*polish+.036*grit+.035*brush);
     c*=1.-.7*shadow;
     c=mix(c,foil,stamp.r);
-    c+=white*rim*.47;
+    c+=white*rim*.66;
     c=mix(c,white,stamp.g*(1.-smoothstep(.0,.26,split)));
     c+=spec*white*(.025+lift*.068);
-    vec2 corner=abs(p)-vec2(.323,.468);
-    float inset=.032-length(max(corner,vec2(0.)))-min(0.,max(corner.x,corner.y));
+    vec2 corner=abs(p)-vec2(.334,.479);
+    float inset=.021-length(max(corner,vec2(0.)))-min(0.,max(corner.x,corner.y));
     float aa=max(fwidth(inset),.0004);
-    float trace=1.-smoothstep(.0018,.0018+aa,abs(inset-.009));
+    float trace=1.-smoothstep(.00054,.00054+aa,abs(inset-.004));
     float ribbon=pow(.5+.5*cos(angle*2.-r.x*4.+.55),6.);
-    vec3 edgeColour=tint*(.79+.16*focus+.16*beat+.25*lift)+(.26+.19*lift)*ribbon;
+    vec3 edgeColour=tint*(.38+.11*focus+.11*beat+.15*lift)+(.49+.19*lift)*ribbon;
     c+=tint*(.034+.033*lift)*exp(-abs(inset-.01)*56.);
     c=mix(c,edgeColour,trace);
-    c+=.11*white*exp(-abs(inset-.017)*580.);
-    if(enamel.a>.5){
+    c+=.085*white*exp(-abs(inset-.012)*580.);
+    if(dial>.5){
       float latch=(1.-smoothstep(.001,.001+pixel,abs(p.y)))*step(.244,d);
       c=mix(c,vec3(.035)+.32*tint*split,latch);
       // A recessed, machined lip runs along both edges of the cut.
@@ -172,7 +164,7 @@ const fragmentShader=`
         c=vec3(.038,.039,.045)+steel*.48*exp(-abs(d-.222)*510.);
       }
     }
-    if(vLocal.z<.0168)c=(tint*.77+steel*.16)*(.54+.28*abs(n.y)+.27*spec);
+    if(vLocal.z<.0168)c=(tint*.57+steel*.48)*(.42+.33*abs(n.y)+.35*spec);
     c*=.81+.19*focus;
     gl_FragColor=vec4(c*(1.-falloff*.4),1.);
   }`
@@ -180,7 +172,7 @@ const fragmentShader=`
 export function makePasses(renderer,links){
   const layer=new T.Scene(),lens=new T.PerspectiveCamera()
   const path=new T.Shape()
-  const w=ratio/2,h=.5,b=.032
+  const w=ratio/2,h=.5,b=.021
   path.moveTo(-w+b,h)
   path.lineTo(w-b,h);path.quadraticCurveTo(w,h,w,h-b)
   path.lineTo(w,-h+b);path.quadraticCurveTo(w,-h,w-b,-h)
@@ -191,7 +183,7 @@ export function makePasses(renderer,links){
   const mount=new T.Object3D()
   const objects=links.map((link,i)=>{
     const uniforms={
-      enamel:{value:new T.Vector4(...finishes[i])},ink:{value:null},
+      dial:{value:Number(link.hasAttribute('data-dial'))},ink:{value:null},
       focus:{value:0},falloff:{value:0},halfPlate:{value:0},split:{value:0},lift:{value:0},beat:{value:0}
     }
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms}))
@@ -240,7 +232,8 @@ export function makePasses(renderer,links){
   let width=0,height=0,depth,unit
   function resize(w,h){
     width=w;height=h
-    unit=Math.min(.554*h,.907*w)
+    // Keep the card above the two rows of controls in short landscape views.
+    unit=Math.min(Math.max(.39*h,.554*h-.43*Math.max(0,414-h)),.907*w)
     depth=h*1.52
     mirror.setSize(Math.min(w,700),Math.min(h,476))
     ripples.line.value=.529-.538*unit/h
@@ -279,9 +272,9 @@ export function makePasses(renderer,links){
       const beat=state.reduced?0:state.levels[3]
       const arc=Math.tanh(offset*1.16)
       const pitch=((y-.5)*.167*focus+.013*Math.cos(drift*.6+i)-.059*retreat)*(1-align)
-      const angle=(-arc*.51+(x-.5)*.21*focus-.049*Math.cos(drift*.48+i))*(1-align)
-      const roll=(.048*arc+.016*Math.sin(i*4+drift*.38)+.088*(1-reveal))*(1-align)
-      const altitude=origin+unit*(.024*lift+.011*Math.sin(i*3+drift*.76)-.086*retreat-.039*arc)*(1-align)
+      const angle=(-arc*.51+(x-.5)*.21*focus-.018*Math.cos(drift*.48+i))*(1-align)
+      const roll=(.024*arc+.009*Math.sin(i*4+drift*.38)+.046*(1-reveal))*(1-align)
+      const altitude=origin+unit*(.024*lift+.011*Math.sin(i*3+drift*.76)-.064*retreat-.023*arc)*(1-align)
       const z=unit*(.075*lift+.009*beat)-depth*(.24*retreat+.074*d+.35*(1-reveal))
       const gap=unit*(.658+.158/(1+.3*d)-.046*(1-smooth(w/h,.65,1.05)))
       const lane=offset*gap+entry+margin*(1-align)-(lower?0:align*w*.72)

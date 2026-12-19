@@ -1,4 +1,4 @@
-import {transit} from './materials.js?v=29'
+import {transit} from './materials.js?v=30'
 // Adapted from daen141k/17-83, src/geometry.ts, movement.ts, field.ts and studio.ts.
 import { CanvasTexture, DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, ShaderMaterial, MathUtils, Path, PlaneGeometry, AdditiveBlending } from './assets/three.js'
 import {
@@ -665,13 +665,13 @@ void main(){
   col=min(col,vec3(.872))+.128*(1.-exp(-max(vec3(0.),col-.872)*7.8));
   float rim=pow(1.-clamp(dot(n,eye),0.,1.),2.);
   float base=dot(col,vec3(.254,.65,.096));
-  col=mix(col,base*vec3(1.027,.889,.761),.83);
+  col=mix(col,vec3(base),.94);
   col=(col-.314)*1.13+vec3(.312,.291,.294);
   col+=vec3(.053,.028,.052)+vec3(.136,.076,.031)*pow(ndl,3.)*shadow;
   col+=vec3(.67,.272,.079)*rim*smoothstep(-.18,.79,n.x+.38*n.y);
   if(rock)col=col*.79+vec3(.092,.04,.019)*smoothstep(-.2,.72,n.y);
   if(lit)col=vec3(1.,.822,.518)+wind*.38;
-  if(color.r-color.b>.48)col=vec3(1.,.203,.048)*(.71+.34*shadow+.18*pulse);
+  if(color.r-color.b>.48)col=vec3(.13+.09*shadow+.055*pulse);
   float band=exp(-abs(length(vLocal.xy)-2.57)*10.);
   col+=vec3(.455,.191,.057)*band*(.32+.25*pulse+wind);
   // The unlit movement first appears in silhouette. Raking light then
@@ -682,9 +682,9 @@ void main(){
   vec3 edge=vec3(.069,.034,.064)+vec3(1.,.384,.088)*ring;
   edge+=vec3(1.,.672,.363)*exp(e.z*96.);
   col=mix(edge,col,show);
-  col+=vec3(1.,.35,.067)*ring*(.395+.23*pulse)*(1.-opening);
+  col+=vec3(1.,.35,.067)*ring*(.15+.08*pulse)*(1.-opening);
   col=min(vec3(.86),col)+.14*(1.-exp(-max(vec3(0.),col-.86)*7.1));
-  gl_FragColor=vec4(col,1.);
+  gl_FragColor=vec4(vec3(clamp((dot(col,vec3(.27,.65,.08))-.37)*1.12+.33,.022,.978)),1.);
 }
 `
 export function createWatch(shared){

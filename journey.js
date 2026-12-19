@@ -96,7 +96,7 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     }else if(Math.abs(here-goal)>.000044||Math.abs(speed)>.000001){
       // Analytic critically damped tracking. Wheel bursts share velocity,
       // including while reversing direction on a precision touchpad.
-      const k=.0175,distance=here-goal,decay=Math.exp(-k*dt)
+      const k=.0148,distance=here-goal,decay=Math.exp(-k*dt)
       const momentum=speed+k*distance
       speed=(speed-k*momentum*dt)*decay
       compose(Math.max(0,Math.min(end,goal+(distance+momentum*dt)*decay)))
@@ -128,7 +128,7 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     if(animate&&Math.abs(goal-here)>.002){
       speed=0
       const span=Math.abs(goal-here)
-      const duration=span<=.36?330+span*2450:Math.min(4750,1212+(span-.36)*4050)
+      const duration=span<=.36?420+span*2820:Math.min(5300,1435+(span-.36)*4270)
       flight={from:here,start:performance.now(),duration}
       main.inert=true
     }
@@ -176,7 +176,7 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     moveTo((flight?here:goal)+distance)
   }
   addEventListener('wheel',e=>{
-    if(!state.entered||drawer.open||e.ctrlKey)return
+    if(!state.entered||drawer.open||e.ctrlKey||e.target.closest('#mixer'))return
     const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY)
     if(horizontal&&state.scene!==1)return
     const pixels=(horizontal?e.deltaX:e.deltaY)*(e.deltaMode===1?17:e.deltaMode===2?innerHeight:1)
@@ -245,7 +245,7 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     clearTimeout(settleTimer)
     const touch=e.touches[0]
     blockClick=false
-    swipe=!drawer.open&&e.touches.length===1&&!e.target.closest('input,#contact')?
+    swipe=!drawer.open&&e.touches.length===1&&!e.target.closest('input,#contact,#mixer')?
       {x:touch.clientX,y:touch.clientY,startX:touch.clientX,startY:touch.clientY,from:here}:null
   },{passive:true})
   addEventListener('touchmove',e=>{

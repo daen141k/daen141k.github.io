@@ -135,18 +135,19 @@ export function createMaterials(){
       sun=mix(sun,vec3(1.,.849,.511),eclipse);
       c=mix(c,sun,disk*(1.-plume*.24*(1.-eclipse))*(1.-covered));
       c=mix(c,vec3(.064,.037,.067),covered*disk*.99*(1.-smoothstep(.0,.32,closeFocus)));
-      float eclipseLight=eclipse*(1.-smoothstep(.015,.38,closeFocus));
+      float eclipseLight=.44*eclipse*(1.-smoothstep(.015,.38,closeFocus));
       if(eclipseLight>.001){
         vec2 spoke=e.xy/max(radius,.001);
         float corona=fbm(spoke*11.3+vec2(.031*t,radius*.61));
         corona+=.25*noise(spoke*142.+radius*4.);
-        float flame=exp(-separation*(8.4-4.3*corona))*(.153+.43*corona*corona);
+        float flame=exp(-separation*(8.4-4.3*corona))*(.087+.17*corona*corona);
         c+=vec3(1.,.484,.181)*(flame+.51*exp(-separation*74.)+1.55*spark)*eclipseLight;
         c+=vec3(.172,.048,.009)*exp(-separation*2.7)*eclipseLight*(.72+sound*.4);
       }
       c+=vec3(.07,.056,.031)*exp(-separation*3.)*(1.-dusk);
       c+=station*(1.-eclipse)*vec3(.24,.079,.014)*exp(-2.6*separation);
       c*=mix(vec3(1.),vec3(.89,.82,.91),station*(1.-eclipse)*(1.-disk));
+      c*=1.-.45*eclipse;
       c+=freeze*vec3(.102,.043,.029);
       gl_FragColor=vec4(c+.027*(hash(gl_FragCoord.xy)-.5),1.);
     }
