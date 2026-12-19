@@ -1,5 +1,5 @@
 import * as T from './assets/three.js'
-import {outlines} from './outlines.js?v=24'
+import {outlines} from './outlines.js?v=26'
 
 // One set of actual bevelled outlines. The HTML heading stays in the flow
 // for text layout, screen readers and browsers without a WebGL context.
@@ -14,26 +14,34 @@ export function makeWordmark(scene,uniforms){
     paths.push(...path.toShapes(false))
   }
   const geo=new T.ExtrudeGeometry(paths,{
-    depth:5.9,curveSegments:12,bevelSegments:3,bevelSize:.62,bevelThickness:.76
+    depth:7.8,curveSegments:12,bevelSegments:3,bevelSize:.74,bevelThickness:.92
   })
   geo.center()
   geo.computeBoundingBox()
   const size=geo.boundingBox.getSize(new T.Vector3())
   const opacity={value:1},paper={value:0}
   const ink=new T.ShaderMaterial({
-    uniforms:{mouse:uniforms.mouse,t:uniforms.t,opacity,paper},
+    uniforms:{mouse:uniforms.mouse,t:uniforms.t,opacity,paper,span:{value:size}},
     transparent:true,
     vertexShader:`
+      uniform float opacity;
       varying vec3 normalView,point;
       void main(){
-        normalView=normalMatrix*normal;
+        float angle=(1.-opacity)*1.44;
+        mat2 lean=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+        vec3 n=normal;
+        n.yz=lean*n.yz;
         point=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        point.yz=lean*point.yz;
+        point.y+=18.*(1.-opacity);
+        normalView=normalMatrix*n;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
       }
     `,
     fragmentShader:`
       uniform vec2 mouse;
       uniform float t,opacity,paper;
+      uniform vec3 span;
       varying vec3 normalView,point;
       void main(){
         vec3 n=normalize(normalView);
@@ -45,21 +53,23 @@ export function makeWordmark(scene,uniforms){
         face+=vec3(.032,.016,.009)*sweep;
         face=mix(face,vec3(1.,.959,.901),paper);
         vec3 edge=vec3(.145,.076,.083)+vec3(.52,.256,.089)*highlight*(.48+.55*sweep);
-        gl_FragColor=vec4(mix(face,edge,side),opacity);
+        float falloff=smoothstep(.04,.79,opacity);
+        float flash=exp(-abs(point.x/span.x+.75-1.6*opacity)*11.);
+        vec3 glint=vec3(.39,.159,.079)*flash*(.5+.5*side);
+        gl_FragColor=vec4(mix(face,edge,side)+glint,falloff);
       }`
   })
   const logo=new T.Mesh(geo,ink)
   logo.renderOrder=5
   scene.add(logo)
   const name=document.getElementById('name')
-  const profile=name.closest('.profile')
   function place(){
     const w=document.body.clientWidth,h=document.body.clientHeight
     const portrait=w<=h
     const rect=name.getBoundingClientRect()
     const focal=portrait?Math.max(1.42,.64*h/w):Math.max(1,1.41*h/w)
     const span=.688655*focal
-    const depth=portrait?4.7:19.1
+    const depth=portrait?7.4:17.2
     const px=rect.x+rect.width*.5,py=rect.y+rect.height*.5
     const yaw=.48,pitch=Math.atan2(3.72,21.45)
     logo.rotation.set(pitch,yaw,0,'YXZ')
@@ -74,8 +84,9 @@ export function makeWordmark(scene,uniforms){
     paper.value=portrait?1:0
   }
   new ResizeObserver(place).observe(name)
-  return {place,mesh:logo,update(visible){
-    opacity.value=profile.style.opacity===''?1:Number(profile.style.opacity)
-    logo.visible=visible&&opacity.value>.008
+  return {place,mesh:logo,update(route){
+    const mobile=paper.value===1
+    opacity.value=1-T.MathUtils.smoothstep(route,mobile?.008:.016,mobile?.058:.074)
+    logo.visible=opacity.value>.001
   }}
 }

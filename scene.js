@@ -1,15 +1,17 @@
-import {makeWordmark} from './type.js?v=24'
-import {makeSpiral} from './spiral.js?v=24'
+import {makeWordmark} from './type.js?v=26'
+import {makeSpiral} from './spiral.js?v=26'
 import * as T from './assets/three.js'
-import {createMaterials} from './materials.js?v=24'
-import {clockTitle} from './digits.js?v=24'
-import {macroLens} from './lens.js?v=24'
-import {createWatch} from './watch.js?v=24'
-import {stationModel,landscape,cassetteDeck,ridges} from './models.js?v=24'
+import {createMaterials} from './materials.js?v=26'
+import {clockTitle} from './digits.js?v=26'
+import {macroLens} from './lens.js?v=26'
+import {createWatch} from './watch.js?v=26'
+import {stationModel,ridges} from './models.js?v=26'
 
-export function createScene(state){
+import {makePasses} from './passes.js?v=26'
+
+export function createScene(state,links){
   const canvas=document.querySelector('#ocean'),weather=document.querySelector('#weather')
-  const target=document.querySelector('#tune'),body=document.body
+  const body=document.body
   const ctx=weather.getContext('2d')
   let renderer
   try{
@@ -37,25 +39,30 @@ export function createScene(state){
   sea.rotation.x=-Math.PI*.5;sea.position.z=-17;sea.renderOrder=-2
   scene.add(sea)
   u.mirror.value=rt.texture
-  const playerMat=new T.ShaderMaterial({
-    vertexShader:solid.vertexShader,fragmentShader:solid.fragmentShader,
-    uniforms:u,defines:{PLAYER:1},side:T.DoubleSide
-  })
+  const passes=makePasses(renderer,links)
   const station=stationModel(solid),clock=createWatch(u)
   const skyline=ridges(solid)
   const drawDigits=clockTitle(document.querySelector('#project'),state)
-  const island=station.group,snowfield=landscape(solid)
-  const mountain=new T.Group()
-  mountain.position.set(24.8,7.4,-54.4)
-  mountain.rotation.y=-.08
-  mountain.add(clock.group,snowfield)
-  u.pass.value.copy(mountain.position)
-  const instrument=cassetteDeck(playerMat,snowfield.userData.surface)
-  mountain.add(instrument.group)
-  scene.add(island,mountain,skyline)
-  instrument.group.getWorldPosition(u.machine.value)
-  const finish=u.machine.value,macroPos=new T.Vector3(),macroAim=new T.Vector3()
-  const clockCenter=mountain.position.clone().add(clock.group.position)
+  const island=station.group
+  scene.add(island,skyline)
+  // Survey the sun from the opening view. A single world-space point
+  // drives the sun, the reflected highlight and the axis of the movement.
+  const due=.634,up=new T.Vector3(0,1,0)
+  const east=new T.Vector3(Math.cos(due),0,-Math.sin(due))
+  const forward=new T.Vector3(-Math.sin(due),0,-Math.cos(due))
+  const quay=new T.Vector3(Math.sin(.48)*21.45,2,Math.cos(.48)*21.45)
+  const clockCenter=u.heliostat.value.copy(quay).addScaledVector(forward,83)
+  clockCenter.y+=83*.155
+  const orrery=new T.Group()
+  orrery.position.copy(clockCenter).sub(clock.group.position)
+  orrery.rotation.y=due
+  orrery.add(clock.group)
+  scene.add(orrery)
+  const path=new T.CatmullRomCurve3([
+    [0,0,2],[9,-.69,1.31],[22,-2.65,1.04],[36,-2.97,3.8],
+    [50,-1.8,8.35],[60,-.16,10.48],[66.1,1.46,11.86]
+  ].map(([d,offset,height])=>quay.clone().addScaledVector(forward,d).addScaledVector(east,offset).setY(height)))
+  const bearing=new T.Vector3(),track=new T.Vector3(),base=new T.Vector3()
 
   const side=Math.min(2048,renderer.capabilities.maxTextureSize,innerWidth<600?1024:2048)
   const depth=new T.WebGLRenderTarget(side,side,{depthTexture:new T.DepthTexture(side,side,T.UnsignedIntType)})
@@ -73,18 +80,10 @@ export function createScene(state){
       sun.position.set(-9,18.72,8)
       const center=new T.Vector3(0,5.72,0)
       if(i>=1){
-        center.add(mountain.position)
-        sun.position.applyAxisAngle(new T.Vector3(0,1,0),mountain.rotation.y).add(mountain.position)
+        const anchor=orrery
+        center.add(anchor.position)
+        sun.position.applyAxisAngle(up,anchor.rotation.y).add(anchor.position)
       }
-      if(i===2){
-        sun.position.sub(center).add(finish);center.copy(finish)
-      }
-      sun.zoom=i===2?18:1
-      // The macro shot needs sub-millimetre shadow bias for the jack and lead.
-      const lightDistance=sun.position.distanceTo(center)
-      sun.near=i===2?lightDistance-1:.5
-      sun.far=i===2?lightDistance+1:46
-      sun.updateProjectionMatrix()
       sun.lookAt(center);sun.updateMatrixWorld()
       u.lightSpace.value.multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse)
     }
@@ -102,31 +101,11 @@ export function createScene(state){
     clock.lens.forEach(m=>m.visible=true)
     air.visible=true;station.halo.visible=i===0
   }
-  const origin=new T.Vector3(0,5.72,0),point=new T.Vector3(),aim=origin.clone()
-  const startPos=new T.Vector3(),endPos=new T.Vector3(),gate=new T.Vector3(-3.31,5.88,0)
-  const tangent=new T.Vector3(-.075,.167,-.984)
+  const aim=new T.Vector3()
   const mix=T.MathUtils.lerp,step=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
   let clockSpeed=0,opening=0,freeze=0,sector=0
   let clockTime=0,elapsedWeather=0
-  const screenPoint=new T.Vector3(),edge=new T.Vector3()
-  // Project the actual transport keys. Hit regions keep following the moving case.
-  const keyPositions=instrument.keys.map(()=>new T.Vector3())
-  state.pickKey=(px,py)=>{
-    const span=keyPositions[0].distanceTo(keyPositions[1])
-    let nearest=-1,limit=Math.max(span*.59,14)
-    keyPositions.forEach((pos,i)=>{
-      const d=Math.hypot(pos.x-px,pos.y-py)
-      if(d<limit){nearest=i;limit=d}
-    })
-    return nearest
-  }
-  function projectControls(){
-    instrument.keys.forEach((key,i)=>{
-      const pos=keyPositions[i].set(0,0,.115)
-      key.localToWorld(pos).project(camera)
-      pos.set((pos.x+1)*w*.5,(1-pos.y)*h*.5,0)
-    })
-  }
+  const screenPoint=new T.Vector3()
   let w,h,portrait,density=1,raf=0,frames=0,total=0,lastMirror=-1
   let x=.5,y=.5,mx=.5,my=.5,active=false,time=0,last=0,wind=0
   const drops=Array.from({length:760},()=>({
@@ -136,7 +115,7 @@ export function createScene(state){
   const clamp=T.MathUtils.clamp
   function resize(){
     w=body.clientWidth;h=body.clientHeight;portrait=w<=h
-    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.24),2,Math.sqrt(2950000/(w*h)))*density)
+    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.36),2,Math.sqrt(3100000/(w*h)))*density)
     renderer.setSize(w,h,false)
     const fx=Math.min(devicePixelRatio,1.5)
     weather.width=Math.round(w*fx);weather.height=Math.round(h*fx)
@@ -149,13 +128,31 @@ export function createScene(state){
   }
   addEventListener('resize',resize)
   canvas.addEventListener('webglcontextrestored',()=>{lastMirror=lastShadow=-1;request()})
-  addEventListener('pointermove',e=>{mx=e.clientX/w;my=e.clientY/h;active=true},{passive:true})
+  const touchPoint=new T.Vector3()
+  let wakeIndex=0,lastWake=-2
+  function disturbWater(e,strength){
+    if(!state.entered||state.reduced||state.paused||state.travel>.49)return
+    if(e.target.closest('button,a,input,#contact')||elapsedWeather-lastWake<.143&&strength<1)return
+    touchPoint.set(e.clientX/w*2-1,1-e.clientY/h*2,.5).unproject(camera)
+    touchPoint.sub(camera.position).normalize()
+    if(touchPoint.y>-.064)return
+    touchPoint.multiplyScalar(-camera.position.y/touchPoint.y).add(camera.position)
+    if(touchPoint.distanceTo(camera.position)>29)return
+    u.wakes.value[wakeIndex].set(touchPoint.x,touchPoint.z,elapsedWeather,strength)
+    wakeIndex=(wakeIndex+1)%u.wakes.value.length
+    lastWake=elapsedWeather
+  }
+  addEventListener('pointermove',e=>{
+    mx=e.clientX/w;my=e.clientY/h;active=true
+    disturbWater(e,.43)
+  },{passive:true})
+  addEventListener('pointerdown',e=>disturbWater(e,1),{passive:true})
   function reset(){active=false;mx=my=.5}
   document.addEventListener('pointerleave',reset)
   addEventListener('pointerup',e=>{if(e.pointerType==='touch')reset()})
   function precipitation(dt,i,opacity){
     ctx.clearRect(0,0,w,h)
-    if(state.reduced||opacity<.05)return
+    if(state.reduced||i!==0&&opacity<.05)return
     if(i===0){
       const a=1-step(state.travel,.015,.17)
       if(a<=0)return
@@ -182,7 +179,7 @@ export function createScene(state){
     const flight=Math.sin(state.travel*Math.PI)
     const speed=Math.min(h,950)*(snow?.084:1.04)*(1-.83*state.hold)
     const air=wind*.14+(snow?-.52:-.24)
-    ctx.strokeStyle='#c1e0f2';ctx.fillStyle='#e2f1ff'
+    ctx.strokeStyle='#dca68c';ctx.fillStyle='#ffdfbb'
     ctx.lineCap='round'
     for(let j=0;j<n;j++){
       const d=drops[j],v=speed*d.speed/d.z
@@ -218,68 +215,15 @@ export function createScene(state){
     ctx.globalAlpha=1
   }
 
-  const pins=clock.anchors.map(()=>new T.Vector3())
-  function readouts(alpha,inspection){
-    const sec=(clockTime+12)%83
-    ctx.save()
-    ctx.strokeStyle='#e2f5ff';ctx.fillStyle='white'
-    ctx.lineWidth=.85;ctx.font='11px ibm-plex-mono,monospace'
-    ctx.shadowColor='#172e42';ctx.shadowBlur=3
-    for(let i=0;i<pins.length;i++){
-      const a=pins[i].setFromMatrixPosition(clock.anchors[i].matrixWorld).project(camera)
-      a.set((a.x+1)*w*.5,(1-a.y)*h*.5,0)
-    }
-    function tag({x,y},offset,dy,label,a){
-      if(a<.01||x<6||x>w-6||y<8||y>h*.88)return
-      const dir=x>w-68?-1:x<63?1:Math.sign(offset)
-      const tx=x+dir*Math.abs(offset)*(portrait?.49:1)*a
-      const topLimit=Math.min(100,h*.145)
-      const ty=Math.max(topLimit,y+dy*a)
-      ctx.globalAlpha=alpha*a
-      ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x+3,y);ctx.moveTo(x,y-3);ctx.lineTo(x,y+3)
-      ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.lineTo(tx+dir*11,ty);ctx.stroke()
-      ctx.textAlign=dir>0?'left':'right';ctx.fillText(label.slice(0,Math.ceil(a*label.length)),tx+dir*15,ty+3)
-    }
-    const fade=1-step(inspection,.08,.42),end=step(inspection,.72,.99)
-    const focus=Math.max(opening,freeze)
-    tag(pins[6],52,-32,'+'+sec.toFixed(1),fade)
-    tag(pins[7],-32,-32,'17',fade*focus)
-    tag(pins[9],27,-27,'83',fade*focus)
-    tag(pins[3],32,-28,'+'+Math.floor(sec),end)
-    if(!portrait&&w/h<2.34){
-      edge.set(-4.9,snowfield.userData.height(-4.9,3.8)+1.14,3.8).applyMatrix4(mountain.matrixWorld).project(camera)
-      const px=(1+edge.x)*w*.5,py=(1-edge.y)*h*.5
-      const gust=active&&Math.hypot(x*w-px,y*h-py)<69
-      tag({x:px,y:py},-41,37, gust?((5.4+1.5*Math.sin(clockTime*.61)+8.6)*(1-freeze)).toFixed(1)+' m/s':'−17.8°',fade)
-    }
-    if(freeze>.04){
-      const {x,y}=pins[2],r=(.042+.086*freeze)*Math.min(w,h)
-      ctx.globalAlpha=freeze*alpha*(fade+end)*.9
-      ctx.beginPath()
-      for(let j=0;j<83;j++){
-        const a=j*2*Math.PI/83,dx=Math.cos(a),dy=Math.sin(a),l=j%5?2.5:6
-        ctx.moveTo(x+r*dx,y+r*dy);ctx.lineTo(x+(r+l)*dx,y+(r+l)*dy)
-      }
-      ctx.stroke();ctx.beginPath();ctx.arc(x,y,r-4,-Math.PI/2,freeze*2*Math.PI-Math.PI/2);ctx.stroke()
-    }
-    if(focus>.04){
-      ctx.globalAlpha=alpha*focus*(fade+end)*.73
-      ctx.beginPath()
-      for(const i of inspection>.52?[4,2,3]:[7,0,2,6,9])ctx.lineTo(pins[i].x,pins[i].y)
-      ctx.stroke()
-    }
-    ctx.restore()
-  }
-
   const glint=new T.Vector3(),spring=new T.Vector3(),peek=new T.Vector3()
   function render(now){
     raf=0
     if(document.hidden)return
     const elapsed=last?now-last:16,dt=Math.min(.07,elapsed/1000)
     // Skip surplus frames on very high refresh displays while the camera is idle.
-    if(elapsed<11.0&&!state.reduced&&!state.paused&&!state.hold){request();return}
+    if(elapsed<10.35&&!state.reduced&&!state.paused&&!state.warming&&state.entered){request();return}
     last=now
-    const i=state.scene,reduce=state.reduced,cut=reduce?0:Math.exp(-((state.travel-.41)**2)/.022)
+    const i=state.scene,reduce=state.reduced,cut=reduce?0:Math.exp(-((state.travel-.435)**2)/.014)
     if(!reduce){
       time+=dt
       const ease=1-Math.exp(-dt*5.2)
@@ -287,142 +231,138 @@ export function createScene(state){
       wind+=((mx-x)*3.2-wind)*ease
 
     }else{x=y=.5}
-    const hold=reduce?0:state.hold
     const q=state.closeup
     const route=state.route
     const inside=step(route,.613,.702)
-    const deckView=route>.749
-    const phase=deckView?0:state.aperture
-    const seat=step(route,.856,.991)
-    const reveal=step(route,.797,.941)
+    const gallery=route>.749
+    const phase=gallery?0:state.aperture
+    const reveal=step(route,.787,.90)
     freeze=reduce?0:mix(freeze,Number(state.freeze&&i===1),1-Math.exp(-dt*5.2))
     if(freeze<.001)freeze=0
     clockSpeed=1-step(freeze,0,.91)
     if(!reduce){clockTime+=dt*clockSpeed;elapsedWeather+=dt*clockSpeed}
     u.freeze.value=freeze
-    u.t.value=elapsedWeather;u.energy.value=hold;u.sound.value=state.sample?.()||0
+    u.t.value=elapsedWeather;u.sound.value=state.sample?.()||0
     u.mouse.value.set(x,y);u.station.value=i
-    u.storm.value=reduce?0:Math.pow(Math.max(0,Math.sin(time*.49-1.6)),122)*(.33+.06*Math.sin(time*16))
-    // The station and the mountain share a world. Both remain in view as
-    // the camera flies past the western cables of the mast.
+    u.eclipse.value=step(route,.16,.353)
     const p=state.travel
     const through=Math.sin(Math.PI*p)
     u.travel.value=p
-    // Ease to centre as the clock opens. In the concealed part of the
-    // spiral the lens changes from a full-size watch to a 10 mm spool.
-    const cx=portrait?.5:mix(.762,.51,step(p,.04,.62))+.038*Math.sin(phase*Math.PI)
+    u.closeFocus.value=gallery?1:phase
+    const pan=step(p,0,.51)
     const spread=freeze*(1-phase)
-    const cy=portrait?.353-.04*p+.17*through+.184*inside-.205*reveal:
-      .438+.043*p+.018*spread+.014*inside-.104*reveal
-    const scale=portrait?mix(Math.max(1.42,.64*h/w),Math.max(1.74,(1.04-.147*reveal)*h/w),step(p,0,.8)):Math.max(1,(1.41+.22*q)*h/w)
-    camera.near=deckView?.003:.08
-    camera.fov=360/Math.PI*Math.atan(Math.tan(Math.PI*19/180)*scale*(1+.11*through+.095*spread))
+    const cx=portrait?.5:mix(.762,.5,pan)+.097*phase*(1-inside)
+    const cy=portrait?.353-.028*p+.11*through+.175*inside-.205*reveal:
+      .438+.044*p+.045*through+.012*spread+.014*inside-.13*reveal
+    const scale=portrait?mix(Math.max(1.42,.64*h/w),Math.max(1.74,(1.04-.147*reveal)*h/w),step(p,.1,.86)):Math.max(1,(1.41+.22*q)*h/w)
+    camera.near=.08
+    camera.fov=360/Math.PI*Math.atan(Math.tan(Math.PI*19/180)*scale*(1+.028*through+.082*spread-.069*Math.sin(phase*Math.PI)))
     camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h)
     u.focus.value.set(cx,1-cy)
     const nearPhone=portrait?1-step(p,0,.4):0
     const orbit=(x-.5)*(.029+.138*p-.014*nearPhone)+Math.sin(elapsedWeather*.19)*(.003+.006*p)
-    const zoom=1-hold*(.109-.099*nearPhone)
     const lift=(y-.5)*(.53+.56*p-.47*nearPhone)+Math.sin(elapsedWeather*.45)*(.038-.029*nearPhone)
-    const departure=.48+orbit-hold*(.185-.179*nearPhone),arrival=-.54+orbit
-    startPos.set(Math.sin(departure)*21.45*zoom,2+lift,Math.cos(departure)*21.45*zoom)
-    endPos.set(Math.sin(arrival)*17.1*zoom,7.28+lift,Math.cos(arrival)*17.1*zoom).add(mountain.position)
-    {
-      const first=p<.286
-      const k=first?p/.286:(p-.286)/.714
-      const a=first?startPos:gate,b=first?gate:endPos
-      camera.position.lerpVectors(a,b,k)
-      const bend=first?-k*k*(1-k):k*(1-k)*(1-k)
-      camera.position.addScaledVector(tangent,bend*(first?22:55))
-      camera.position.addScaledVector(b,-bend).addScaledVector(a,bend)
-      camera.position.y+=1.38*Math.sin(Math.PI*step(p,.286,1))
-      const yaw=mix(departure,arrival,step(p,.068,.8))-.071*through
-      const pitch=mix(Math.atan2(3.72-lift,21.45*zoom),Math.atan2(-1.56-lift,17.1*zoom),step(p,.36,.95))
-      aim.set(-Math.sin(yaw),Math.tan(pitch),-Math.cos(yaw)).multiplyScalar(mix(21.45,17.1,p)*zoom).add(camera.position)
-      u.drift.value.set((.48-yaw)*.62,(pitch-.17)*.44)
-    }
-    if(!deckView&&phase>0){
+    const yaw=.48+orbit
+    const pitch=Math.atan2(3.72-lift,21.45)-.056*Math.sin(Math.PI*pan)
+    path.getPoint(p,camera.position)
+    // Arc gently around the subject without losing it when the visitor
+    // pauses to look around. The cable stays on the right of the lens.
+    base.set(Math.sin(yaw)*21.45,2,Math.cos(yaw)*21.45).sub(quay)
+    camera.position.addScaledVector(base,1-pan)
+    camera.position.addScaledVector(east,pan*(orbit*14-3.85*state.aperture))
+    camera.position.y+=lift
+    bearing.subVectors(clockCenter,camera.position).normalize()
+    track.set(-Math.sin(yaw),Math.tan(pitch),-Math.cos(yaw)).normalize().lerp(bearing,step(p,.015,.61)).normalize()
+    aim.copy(camera.position).addScaledVector(track,camera.position.distanceTo(clockCenter))
+    u.drift.value.set((.48-yaw)*.62,(pitch-.17)*.44)
+    clock.orient(phase)
+    if(!gallery&&phase>0){
       spring.set(-.76,-.73,.43).multiplyScalar(1.18).applyQuaternion(clock.group.quaternion)
-      spring.applyQuaternion(mountain.quaternion).add(clockCenter)
-      const radius=mix(6.68,1.48,inside)
-      const angle=arrival-.34*Math.sin(phase*Math.PI)-.169*inside
+      spring.applyQuaternion(orrery.quaternion).add(clockCenter)
+      const radius=mix(6.68,1.27,inside)
+      const angle=due+orbit-.32-.32*Math.sin(phase*Math.PI)-.169*inside
       peek.set(Math.sin(angle)*radius,radius*.21,Math.cos(angle)*radius).add(spring)
       aim.lerp(spring,phase);camera.position.lerp(peek,phase)
     }
-    if(deckView){
-      const theta=-.32+orbit-.52*(1-seat)
-      macroAim.set(-1.366,.465,1.04+instrument.lift(route))
-      instrument.group.localToWorld(macroAim)
-      macroAim.lerp(finish,step(route,.823,.942))
-      const distance=.043+.627*reveal**2
-      const pitch=1.44-.52*reveal
-      macroPos.set(Math.sin(theta)*Math.cos(pitch),Math.sin(pitch),Math.cos(theta)*Math.cos(pitch))
-      macroPos.multiplyScalar(distance).add(macroAim)
-      camera.position.copy(macroPos);aim.copy(macroAim)
+    if(gallery){
+      // Look back across the water from beyond the mast at blue hour.
+      const turn=.32+.055*state.slide+orbit*.27
+      camera.position.copy(quay).addScaledVector(forward,27+state.slide*.74)
+      camera.position.addScaledVector(east,(state.slide-3)*2.1)
+      camera.position.y=2.1+lift*.32
+      camera.fov=portrait?57:37
+      camera.setViewOffset(w,h,0,0,w,h)
+      aim.set(-Math.sin(turn),portrait?.128:.103,-Math.cos(turn)).multiplyScalar(44).add(camera.position)
     }
-    if(!deckView){
-    aim.x+=(x-.5)*(.23-.225*q-.18*nearPhone);aim.y-=(y-.5)*(.17-.165*q-.13*nearPhone)
+    if(!gallery){
+      aim.x+=(x-.5)*(.23-.225*q-.18*nearPhone)
+      aim.y-=(y-.5)*(.17-.165*q-.13*nearPhone)
     }
     camera.lookAt(aim)
-    camera.rotateZ(-.078*through*Math.sin(p*Math.PI*2)+.18*Math.sin(Math.PI*phase)+.36*(inside-reveal))
+    const roll=-.055*through*Math.sin(p*Math.PI*2)+.105*Math.sin(Math.PI*phase)+.36*(inside-reveal)
+    camera.rotateZ(roll)
     camera.updateMatrixWorld()
     letters.mesh.visible=false
-    island.visible=p<.65
-    station.halo.material.uniforms.power.value=.63+.42*Math.cos(elapsedWeather*2.87)+hold*2.7+(reduce?0:u.sound.value*.78)
+    island.visible=p<.58
+    clock.group.visible=u.eclipse.value>.00001&&!gallery
+    station.halo.material.uniforms.power.value=.63+.42*Math.cos(elapsedWeather*2.87)+(reduce?0:u.sound.value*.78)
     screenPoint.copy(clockCenter).project(camera)
     const dx=x*w-(screenPoint.x+1)*w*.5,dy=(1-screenPoint.y)*h*.5-y*h
     const radius=4*h/(.68865*scale*17.1)
     const distance=Math.hypot(dx,dy)/radius
     const focus=(active?(1-step(distance,.56,1.38)):0)
-    const openTarget=i===1&&!reduce?(Math.max(focus,freeze))*step(p,.75,1)*(1-step(q,0,.32)):0
+    const openTarget=i===1&&!reduce?Math.max(focus,freeze)*step(route,.337,.418)*(1-step(phase,0,.33)):0
     opening=reduce?0:mix(opening,openTarget,1-Math.exp(-dt*5.2))
     const targetAngle=distance<.28||freeze>.03?Math.PI*.56:Math.atan2(dy,dx)
     sector+=Math.atan2(Math.sin(targetAngle-sector),Math.cos(targetAngle-sector))*(1-Math.exp(-dt*8))
     u.opening.value=opening
     glint.set(x*2-1,1-y*2,.5).unproject(camera).sub(camera.position).normalize()
     glint.multiplyScalar(camera.position.distanceTo(clockCenter)-1.12).add(camera.position)
-    // The escapement remains in motion all the way through the gateway.
-    instrument.group.visible=p>.52
-    clock.animate(clockTime,phase,opening,sector,freeze,glint,portrait)
-    if(i===1)state.progress?.(phase,(clockTime+12)%83,freeze)
-    if(p>.25)snowfield.userData.animate(elapsedWeather)
-    if(p>.35)instrument.animate(elapsedWeather,dt,state)
-    if(q>0)projectControls()
+    body.classList.toggle('on-dial',active&&route>.394&&route<.62&&distance<.92)
+    if(clock.group.visible)clock.animate(clockTime,phase,opening,sector,freeze,glint,portrait)
+    if(i===1)state.progress?.((clockTime+12)%83,freeze)
+
     fog.visible=false
-    shadows(deckView?2:p>.32?1:0,time)
-    target.hidden=route>=.087
-    if(!target.hidden){
-      point.set(0,8.35,0).project(camera)
-      target.style.transform='translate3d('+((point.x+1)*w*.5).toFixed(2)+'px,'+((1-point.y)*h*.5).toFixed(2)+'px,0) translate(-50%,-22px)'
+    // Only the continuous ribbon is visible here. Neither hidden world
+    // needs a depth pass and the listener can still reverse mid-frame.
+    if(!reduce&&route>.704&&route<.789){
+      ribbon(route,w,h,false)
+      ctx.clearRect(0,0,w,h)
+      if(state.entered&&!state.paused)request()
+      return
     }
+    if(!gallery)shadows(route>.16?1:0,time)
+    else station.halo.visible=false
     // Render a reflected view of the island, then project it onto the displaced water mesh.
-    const inMotion=through>.001||hold>0
-    if((p<.88)&&(inMotion||reduce||time-lastMirror>1/40)){
+    const inMotion=through>.001||gallery&&route<.9
+    if((p<.76||gallery)&&(inMotion||reduce||time-lastMirror>1/40)){
       lastMirror=time
       reflection.copy(camera)
       reflection.position.y=-camera.position.y
       reflection.lookAt(aim.x,-aim.y,aim.z)
+      reflection.rotateZ(-roll)
       reflection.updateMatrixWorld()
       u.mirrorMatrix.value.multiplyMatrices(reflection.projectionMatrix,reflection.matrixWorldInverse)
       sea.visible=false
       renderer.setRenderTarget(rt)
-      // The snow shelf occludes the watch from the mirrored sea-level camera.
-      clock.group.visible=false
+      // The eclipsed disc is already present in the reflected sky.
+      orrery.visible=false
       renderer.render(scene,reflection)
-      clock.group.visible=true
+      orrery.visible=true
       renderer.setRenderTarget(null)
     }
-    sea.visible=p<.88
+    sea.visible=p<.76||gallery
     fog.visible=cut>.01
     u.cut.value=cut
-    letters.update(route<.088)
-    shoot(scene,deckView?reveal:0,phase*(1-inside))
+    letters.update(route)
+    shoot(scene,phase*(1-inside))
+    if(gallery)passes.render(w,h,state,reveal,x,y,elapsedWeather,dt)
     ribbon(route,w,h,reduce)
     if(!body.classList.contains('ready'))body.classList.add('ready')
-    precipitation(dt*clockSpeed,i,(1-.24*cut)*(1-.99*through**16)*(1-inside+reveal))
+    precipitation(dt*clockSpeed,i,(.44+.37*reveal)*step(route,.27,.39)*(1-inside+reveal))
     if(i===1){
       drawDigits(now,time,freeze)
-      const fade=step(p,.89,1)*(1-step(q,0,.21))
-      if(fade>.01&&!reduce)readouts(fade*(1-inside),phase)
+
     }
     if(!reduce&&!state.paused&&elapsed<300&&time>2){
       frames++;total+=elapsed
@@ -437,6 +377,8 @@ export function createScene(state){
   // Draw each lighting setup and both post-processing variants behind the entry
   // screen. This uploads geometry, textures and framebuffer attachments up front.
   request.warm=async ()=>{
+    await passes.ready
+    state.warming=true
     cancelAnimationFrame(raf)
     raf=0
     try{
@@ -452,6 +394,7 @@ export function createScene(state){
       last=0
       lastMirror=lastShadow=-1
       render(performance.now())
+      state.warming=false
     }
   }
   function request(){if(!raf)raf=requestAnimationFrame(render)}

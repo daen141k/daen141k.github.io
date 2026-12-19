@@ -1,6 +1,6 @@
 import * as T from './assets/three.js'
 
-// Depth-aware focus for the two macro shots. The bay renders straight to the canvas.
+// Depth-aware focus for the balance spring. The bay renders straight to the canvas.
 export function macroLens(renderer,camera){
   const film=new T.WebGLRenderTarget(1,1,{
     depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
@@ -40,15 +40,15 @@ export function macroLens(renderer,camera){
   }))
   lens.frustumCulled=false
   const size=new T.Vector2()
-  return function shoot(scene,q,phase){
-    const deck=T.MathUtils.smoothstep(q,.71,1),spring=T.MathUtils.smoothstep(phase,.56,.99)
-    const power=3.05*deck+1.93*spring
+  return function shoot(scene,phase){
+    const spring=T.MathUtils.smoothstep(phase,.56,.99)
+    const power=1.93*spring
     if(power<.01){renderer.render(scene,camera);return}
     renderer.getDrawingBufferSize(size)
     film.setSize(size.x,size.y)
     uniforms.limits.value.set(camera.near,camera.far)
     uniforms.texel.value.set(1/size.x,1/size.y)
-    uniforms.optics.value.set(deck>0?.81:7.15,deck>0?.73:2.95,power)
+    uniforms.optics.value.set(7.15,2.95,power)
     renderer.setRenderTarget(film)
     renderer.render(scene,camera)
     renderer.setRenderTarget(null)

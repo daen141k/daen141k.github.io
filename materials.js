@@ -1,5 +1,23 @@
 import * as T from './assets/three.js'
 
+// The same angular mask cuts the chromosphere and the brass. At totality
+// it is large enough to expose the full depth of the bezel.
+export const transit=`
+uniform vec3 heliostat;
+uniform float eclipse,travel;
+vec3 eclipseShape(vec3 ray) {
+  vec3 center=heliostat-cameraPosition;
+  vec3 source=normalize(center);
+  vec3 right=normalize(cross(source,vec3(0.,1.,0.)));
+  vec3 up=cross(right,source);
+  float r=mix(.087,3.65/length(center),smoothstep(.48,.65,travel));
+  vec2 point=vec2(dot(ray,right),dot(ray,up))/r;
+  float offset=2.14*(1.-smoothstep(.0,.8,eclipse));
+  float moon=length(point-vec2(offset,offset*.113))-1.;
+  return vec3(point,moon-2.*smoothstep(.78,.99,eclipse));
+}
+`
+
 // Value noise in world space. No bitmaps or environment maps.
 const noise = `
 float hash(vec2 p){
@@ -18,17 +36,15 @@ float fbm(vec2 p){
   for(int j=0;j<5;j++){r+=a*noise(p);p=m*p+13.2;a*=.5;}
   return r;
 }
-uniform float t,energy,sound,station,storm,travel,tape,opening,freeze;
-uniform vec3 machine;
-uniform vec3 pass;
+uniform float t,sound,station,opening,freeze,closeFocus;
+${transit}
 uniform vec2 drift;
 uniform vec2 focus,mouse,screen;
 uniform mat4 lightSpace;
 uniform sampler2D occlusion;
 uniform float texel;
 float shade(vec3 point,vec3 normal){
-  float contact=1.-smoothstep(.42,.88,length(point-machine));
-  vec3 coord=(lightSpace*vec4(point+normal*mix(.018,.0008,contact),1.)).xyz*.5+.5;
+  vec3 coord=(lightSpace*vec4(point+normal*.018,1.)).xyz*.5+.5;
   if(coord.z<0.||coord.z>1.||min(coord.x,coord.y)<.005||max(coord.x,coord.y)>.995)return 1.;
   float lit=0.,weight=0.;
   vec2 tex=coord.xy/texel;
@@ -46,7 +62,8 @@ float shade(vec3 point,vec3 normal){
 }
 `
 export function createMaterials(){
-  const u={machine:{value:new T.Vector3()},opening:{value:0},freeze:{value:0},tape:{value:0},travel:{value:0},pass:{value:new T.Vector3()},drift:{value:new T.Vector2()},cut:{value:0},t:{value:0},energy:{value:0},sound:{value:0},station:{value:0},storm:{value:0},
+  const u={wakes:{value:Array.from({length:6},()=>new T.Vector4(0,0,-10,0))},
+    eclipse:{value:0},heliostat:{value:new T.Vector3()},closeFocus:{value:0},opening:{value:0},freeze:{value:0},travel:{value:0},drift:{value:new T.Vector2()},cut:{value:0},t:{value:0},sound:{value:0},station:{value:0},
     focus:{value:new T.Vector2()},mouse:{value:new T.Vector2()},screen:{value:new T.Vector2()},mirror:{value:null},
     mirrorMatrix:{value:new T.Matrix4()},occlusion:{value:null},texel:{value:1/2048},lightSpace:{value:new T.Matrix4()}}
   const shader=(vertexShader,fragmentShader,opts={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader:noise+fragmentShader,...opts})
@@ -63,9 +80,12 @@ export function createMaterials(){
       vec3 ray=normalize(direction);
       float y=ray.y;
       vec2 p=vec2(atan(-ray.x,-ray.z)-.48,y);
-      vec3 source=normalize(vec3(-sin(.634),.155,-cos(.634)));
+      vec3 source=normalize(heliostat-cameraPosition);
+      vec3 e=eclipseShape(ray);
       float d=distance(ray,source);
-      float disk=1.-smoothstep(.087-fwidth(d),.087+fwidth(d),d);
+      float radius=length(e.xy);
+      float blur=max(.0001,fwidth(radius)*.82);
+      float disk=(1.-smoothstep(1.-blur,1.+blur,radius))*step(0.,dot(ray,source));
       float air=exp(-d*4.3);
       // The cloud deck stretches along the horizon. Both cameras sample
       // the same volume so that the reflected sun follows the real one.
@@ -84,14 +104,38 @@ export function createMaterials(){
       c=mix(c,cloudColor,plume*(.23+.46*high));
       c+=vec3(.99,.52,.33)*(.13+.32*high)*smoothstep(.53,.73,thread)*(1.-plume);
       c+=vec3(1.,.66,.35)*.12*smoothstep(.52,.67,body)*(1.-smoothstep(.56,.66,body));
-      c=mix(c,vec3(1.,.984,.816)-vec3(.0,.053,.085)*plume,disk*(1.-plume*.27));
-      c+=vec3(.07,.056,.031)*exp(-abs(d-.087)*34.);
-      float stars=step(.9986,hash(floor(p*720.)))*smoothstep(.41,.78,y);
-      c+=stars*.27;
-      float dusk=smoothstep(.06,.91,travel);
-      vec3 ice=mix(vec3(.68,.705,.79),vec3(.105,.157,.266),smoothstep(-.08,.41,y));
-      ice+=vec3(.52,.417,.33)*exp(-distance(ray,normalize(vec3(.422,.16,-.905)))*4.8)+(.48-body)*.29+.21*storm;
-      c=mix(min(c,vec3(1.)),ice,dusk)+freeze*vec3(.083,.103,.155);
+      // Cloud filaments catch the last rim of daylight. The horizon
+      // remains backlit at totality, well below the projected dial.
+      float dusk=smoothstep(.22,.91,travel);
+      float bands=exp(-max(0.,y)*7.1);
+      vec3 umbra=mix(vec3(.067,.043,.092),vec3(.69,.259,.175),bands);
+      umbra+=vec3(.23,.083,.05)*exp(-abs(y-.083)*11.);
+      umbra+=vec3(.13,.105,.147)*(body-.38)+vec3(.19,.084,.063)*thread*bands;
+      umbra+=vec3(.33,.096,.043)*exp(-d*3.1)*(1.-.7*plume);
+      vec2 starGrid=p*vec2(368.,366.);
+      vec2 starPoint=fract(starGrid)-.5;
+      float stars=smoothstep(.987,1.,hash(floor(starGrid)))*exp(-dot(starPoint,starPoint)*14.);
+      umbra+=stars*.44*smoothstep(.08,.31,y)*(1.-plume*.91);
+      c=mix(min(c,vec3(1.)),umbra,dusk);
+      float covered=1.-smoothstep(-blur,blur,e.z);
+      float separation=abs(radius-1.);
+      float spark=exp(-abs(e.z)*17.-separation*24.);
+      vec3 sun=vec3(1.,.984,.816)-vec3(.0,.053,.085)*plume;
+      sun=mix(sun,vec3(1.,.849,.511),eclipse);
+      c=mix(c,sun,disk*(1.-plume*.24*(1.-eclipse))*(1.-covered));
+      c=mix(c,vec3(.064,.037,.067),covered*disk*.99*(1.-smoothstep(.0,.32,closeFocus)));
+      float eclipseLight=eclipse*(1.-smoothstep(.015,.38,closeFocus));
+      if(eclipseLight>.001){
+        vec2 spoke=e.xy/max(radius,.001);
+        float corona=fbm(spoke*11.3+vec2(.031*t,radius*.61));
+        corona+=.25*noise(spoke*142.+radius*4.);
+        float flame=exp(-separation*(8.4-4.3*corona))*(.153+.43*corona*corona);
+        c+=vec3(1.,.484,.181)*(flame+.51*exp(-separation*74.)+1.55*spark)*eclipseLight;
+        c+=vec3(.172,.048,.009)*exp(-separation*2.7)*eclipseLight*(.72+sound*.4);
+      }
+      c+=vec3(.07,.056,.031)*exp(-separation*3.)*(1.-dusk);
+      if(station>1.5)c*=vec3(.73,.65,.76);
+      c+=freeze*vec3(.102,.043,.029);
       gl_FragColor=vec4(c+.027*(hash(gl_FragCoord.xy)-.5),1.);
     }
   `,{depthWrite:false,depthTest:false})
@@ -117,13 +161,7 @@ export function createMaterials(){
     varying vec3 pos,norm,obj;
     void main(){
       vec3 n=normalize(norm);
-      vec3 v=normalize(cameraPosition-pos);
-      vec3 l=normalize(vec3(-9.,13.,8.));
-      vec3 h=normalize(l+v);
-      vec3 r=reflect(-v,n);
       float type=paint.w;
-      bool alpine=distance(pos,pass)<distance(pos,vec3(0.));
-      float airDepth=smoothstep(24.,96.,distance(cameraPosition,pos));
       if(type < -2.5){
         float mist=exp(-max(pos.y,0.)*.83);
         gl_FragColor=vec4(paint.rgb+vec3(.071,.052,.069)*mist+.026*noise(pos.xz*1.43),1.);return;
@@ -153,9 +191,9 @@ export function createMaterials(){
         float valley=1.-smoothstep(1.,13.+5.*paint.r,pos.y+6.*(cloud-.46));
         float bank=smoothstep(.35,.68,cloud)*valley;
         float mist=clamp(.06+.125*paint.r+.18*smoothstep(65.,205.,dist)+valley*.4+bank*.17,.0,.93);
-        vec3 haze=mix(vec3(.335,.441,.52),vec3(.6,.69,.79),travel);
-        haze+=.18*(cloud-.45)+.1*storm;
-
+        vec3 duskRock=vec3(.069,.048,.085)+rock*vec3(.28,.155,.132);
+        duskRock+=vec3(.41,.146,.094)*pow(sun,3.)*(.44+.56*ice);
+        vec3 haze=vec3(.345,.144,.165)+vec3(.26,.084,.048)*valley+.066*(cloud-.45);
         float range=paint.r*.5;
         vec3 layer=mix(vec3(.142,.103,.188),vec3(.68,.292,.235),range);
         float light=smoothstep(.1,.98,sun)*(.08+.175*ice);
@@ -163,114 +201,24 @@ export function createMaterials(){
         layer+=vec3(.07,.043,.059)*(strata-.56+fractures*.32);
         layer+=vec3(.129,.066,.028)*exp(-abs(atan(-pos.x,-pos.z)-.58)*5.);
         layer=mix(layer,vec3(.989,.522,.312),range*.26*mist);
-        gl_FragColor=vec4(mix(layer,mix(rock,haze,mist),smoothstep(.06,.82,travel)),1.);return;
+        vec3 land=mix(layer,mix(duskRock,haze,mist*.73),smoothstep(.22,.95,travel));
+        float low=1.-smoothstep(-2.,6.,pos.y);
+        gl_FragColor=vec4(mix(land,vec3(.11,.062,.105),low*smoothstep(.55,.79,travel)),1.);return;
       }
       float shadow=shade(pos,n);
-      // Atmospheric perspective across the valley.
-      if(type<-.5 && travel<.73){
-        float depth=smoothstep(.08,.73,travel);
-        if(depth<.001){
-          vec3 bank=vec3(.113,.091,.171)+.038*max(n.y,0.);
-          bank+=vec3(.21,.105,.067)*exp(-max(pos.y,0.)*.29);
-          gl_FragColor=vec4(bank,1.);return;
-        }
-      }
-      if(type<-.5){
-        float snowNoise=fbm(pos.xz*4.1);
-        float fine=noise(pos.xz*61.);
-        float d=distance(obj,vec3(0.,3.2,0.));
-        float nearClock=smoothstep(.15,1.9,abs(obj.z)+max(0.,abs(obj.x)-2.9));
-        float frost=.34+.47*max(0.,dot(n,l))+.145*snowNoise+.069*(fine-.5);
-        vec3 snow=paint.rgb*frost*(.46+.54*shadow)*(.72+.28*nearClock);
-        snow=mix(snow,vec3(.522,.606,.681),smoothstep(5.,30.,d)*.86);
-        float hillNoise=fbm(pos.xz*vec2(.38,.09))-.5;
-        float ice=smoothstep(-1.6,1.4,obj.y+1.2*(snowNoise-.5)+1.4*hillNoise+2.3*n.y-1.6);
-        vec3 rock=vec3(.08,.121,.156)*(.38+snowNoise+.2*fine+.66*hillNoise+.4*dot(n,l));
-        snow=mix(rock,snow,ice);
-        vec3 haze=vec3(.26,.35,.406)+.15*ice+.12*travel;
-        float grain=fbm(vec2(pos.x*8.+pos.y*3.,pos.z*18.));
-        float scoured=smoothstep(.12,.58,1.-n.y+.26*grain-.045*fine);
-        snow*=.965+.16*(grain-.4)-scoured*.29;
-        vec2 delta=pos.xz-machine.xz;
-        vec2 foot=vec2(dot(delta,vec2(.81965,.57287)),dot(delta,vec2(-.57287,.81965)));
-        float ao=length(max(abs(foot)-vec2(.100,.085),0.));
-        snow*=.32+.68*smoothstep(.0,.032,ao);
-        // Wind shears a fine sheet of spindrift across exposed snow.
-        float escarpment=smoothstep(5.,14.,obj.z+abs(obj.x)*.36);
-        vec2 sweep=vec2(obj.x*.48+t*.69,obj.z*3.1+obj.y*1.9);
-        float driftSnow=smoothstep(.55,.79,fbm(sweep+vec2(.55*hillNoise,.09*t)));
-        snow=mix(snow,vec3(.76,.87,.94),(.13+.09*escarpment)*driftSnow*ice);
-        float granular=noise(pos.xz*460.)-.5;
-        float drift=fbm(pos.xz*vec2(24.,51.));
-        snow+=(.078*granular+.168*(drift-.5))*ice*(1.-smoothstep(.5,3.,length(cameraPosition-pos)));
-        float rift=fbm(vec2(.83*obj.x+.38*obj.y,.39*obj.y+.48*obj.z));
-        float cracks=fbm(vec2(1.97*obj.x+.9*obj.y,obj.y*2.25+obj.z*1.1)+rift*4.);
-        float ledge=smoothstep(.53,.76,n.y+1.05*(rift-.45)+.45*hillNoise+.8*(cracks-.47)-.1);
-        vec3 stone=vec3(.085,.124,.173)*(.48+rift+.57*max(0.,dot(n,l)));
-        snow=mix(snow,stone,escarpment*(1.-ledge)*.95)*(1.+escarpment*(cracks-.47)*.44);
-        snow=mix(snow,haze,airDepth*.46);
-        float foothills=exp(-abs(pos.y-1.6)*.33)*smoothstep(20.,50.,distance(cameraPosition,pos));
-        snow=mix(snow,vec3(.17,.234,.265)+.09*hillNoise,foothills*.81);
-
-        vec3 bank=vec3(.113,.091,.171)+.038*max(n.y,0.);
-        bank+=vec3(.21,.105,.067)*exp(-max(pos.y,0.)*.29);
-        gl_FragColor=vec4(mix(bank,snow,smoothstep(.08,.73,travel)),1.);
-        return;
-      }
       vec2 uv=obj.xy+obj.z*vec2(.682,.417);
       float grit=noise(uv*43.);
       float weather=fbm(uv*3.8);
-      float streaks=noise(vec2(uv.x*38.,obj.y*.95))*.35+noise(vec2(uv.x*9.,obj.y*.61))*.65;
       float steel=step(.5,type);
-      float stone=.67+.58*(weather-.5)+.46*(grit-.5)+.55*(streaks-.4);
-      float albedo=mix(stone,.89+.18*grit,steel);
-      float dif=max(0.,dot(n,l));
-      float rim=pow(1.-abs(dot(v,n)),3.);
-      float glossy=pow(max(0.,dot(h,n)),mix(17.,62.,steel));
       float up=clamp(n.y*.5+.5,0.,1.);
-      vec3 c=paint.rgb*albedo*(.29+.27*up+dif*.68);
-      c*=vec3(.76,.895,1.);
-      float shine=(.12+.6*steel)*(.27+.67*weather);
-      c+=(rim*(.25+.4*up)+glossy)*shine*vec3(.68,.82,1.);
-      c+=smoothstep(.05,.4,r.y)*(.18+.6*steel)*paint.rgb;
-      c+=exp(-abs(r.y-.3)*15.)*shine*vec3(.31,.41,.5);
-      if(!alpine){
         float sideLight=max(0.,dot(n,normalize(vec3(-.84,.35,-.65))));
-        vec3 dark=vec3(.038,.033,.074)+.15*paint.rgb*(.41+.42*up+.34*weather);
+        vec3 dark=vec3(.034,.028,.061)+.16*paint.rgb*(.41+.42*up+.34*weather);
         float edge=pow(sideLight,3.)*mix(.085,.29,steel)*(.42+weather)*shadow;
         dark+=vec3(1.,.432,.158)*(edge+.014*up*grit);
         dark+=vec3(.21,.064,.03)*exp(-length(vec2(pos.x+.27,pos.y-2.37))*3.9);
         if(type>1.5)dark=paint.rgb;
         if(type>2.5)dark*=.75+.25*cos(t*3.);
-        gl_FragColor=vec4(dark,1.);return;
-      }
-      float rimLight=clamp(dot(n,normalize(vec3(.39,.73,-.84))),0.,1.);
-      c+=vec3(.27,.34,.41)*pow(rimLight,3.)*mix(.5,1.,steel);
-      c*=shadow;
-      if(!alpine)c+=vec3(.025,.038,.049)*(.5+weather);
-      if(alpine)c=mix(c,vec3(.437,.544,.636),.125);
-      #ifdef PLAYER
-      {
-        float brush=noise(vec2(uv.x*3.,uv.y*432.));
-        c=paint.rgb*(.55+.53*dif+.08*(brush-.5))*(.46+.54*shadow);
-        c+=steel*vec3(.21,.25,.29)*(rim+glossy+.37*smoothstep(.35,.76,r.y));
-        c+=vec3(.13,.15,.17)*exp(-abs(r.x+r.y*.7+.31)*4.)*steel;
-        c+=.07*vec3(.52,.67,.91)*rim;
-        c+=vec3(.17,.067,.027)*exp(-abs(obj.y+1.69)*5.)*sound;
-      }
-      #endif
-      if(type>1.5)c=paint.rgb*(1.+energy*.4);
-      if(type>2.5)c*=.44+.56*pow(max(0.,cos(2.7*t+pos.x)),5.);
-      if(type>3.5)c=paint.rgb*(.25+sound*.72);
-      if(type>4.5)c=paint.rgb*(.52+.48*abs(dot(n,l)))*(.65+.35*shadow)+vec3(.09,.025,.02);
-      if(type>6.5)c=paint.rgb*(.43+.58*opening+.32*freeze);
-      if(alpine)c=mix(c,vec3(.412,.493,.568),airDepth*.84);
-      if(type>5.5&&type<6.5){
-        vec3 dye=tape<.5?vec3(.964,.272,.125):tape<1.5?vec3(.19,.62,.738):tape<2.5?vec3(.94,.656,.175):vec3(.613,.483,.92);
-        c=dye*(.82+.21*dif);
-      }
-      c+=.024*(hash(gl_FragCoord.xy)-.5);
-      gl_FragColor=vec4(c,1.);
+      gl_FragColor=vec4(dark,1.);
     }
   `,{side:T.DoubleSide})
   const water=shader(`
@@ -290,6 +238,7 @@ export function createMaterials(){
     varying vec4 reflected;
     varying vec3 world;
     uniform sampler2D mirror;
+    uniform vec4 wakes[6];
     float ripple(vec2 p){
       vec2 q=p*vec2(1.32,3.8);
       float a=noise(q+vec2(t*.48,t*.81));
@@ -302,6 +251,23 @@ export function createMaterials(){
       vec2 projected=.5+.5*reflected.xy/reflected.w;
       float dist=length(world-cameraPosition);
       float s=ripple(p),dx=ripple(p+vec2(.045,0.))-s,dz=ripple(p+vec2(0.,.032))-s;
+      // Concentric capillary waves perturb the same reflected image as
+      // the wind. Positions are on the lake, independent of screen size.
+      vec2 wake=vec2(0.);
+      for(int j=0;j<6;j++){
+        vec4 drop=wakes[j];
+        float age=t-drop.z;
+        if(age<0.||age>1.82)continue;
+        vec2 delta=p-drop.xy;
+        float len=length(delta);
+        float front=len-age*1.52;
+        if(abs(front)>.77)continue;
+        float wave=sin(front*24.)*exp(-front*front*12.)*drop.w;
+        wave*=smoothstep(.0,.11,age)*(1.-smoothstep(.1,1.82,age));
+        wake+=wave*delta/max(len,.03);
+      }
+      dx+=.135*wake.x;
+      dz+=.105*wake.y;
       float farSea=smoothstep(29.,90.,dist);
       vec2 delta=vec2(dx*.087+dz*.018,dz*.32)*(1.-farSea);
       vec3 reflection=texture2D(mirror,clamp(projected+delta,.003,.997)).rgb;
@@ -309,17 +275,19 @@ export function createMaterials(){
       float fresnel=.27+.7*pow(1.-clamp(eye.y+.24*dz,0.,1.),4.);
       vec3 c=mix(vec3(.065,.049,.097),reflection*vec3(1.,.901,.896),fresnel);
       vec3 ray=normalize(vec3(-eye.x,eye.y,-eye.z));
-      float glint=distance(ray,normalize(vec3(-sin(.634),.155,-cos(.634))));
-      float light=exp(-abs(atan(eye.x,eye.z)-.634+dx*.33)*17.);
+      vec3 sun=normalize(heliostat-cameraPosition);
+      float glint=distance(ray,sun);
+      float light=exp(-abs(atan(eye.x,eye.z)-atan(-sun.x,-sun.z)+dx*.33)*17.);
       float spec=pow(max(0.,1.-glint*.68),20.)*smoothstep(.11,.60,s+dz);
       c+=vec3(1.,.51,.218)*(.27*light+.83*spec)*smoothstep(.39,.72,s+dz);
       c+=vec3(.164,.072,.089)*smoothstep(.51,.84,s)*(.55+dx);
+      c+=vec3(.238,.127,.072)*max(0.,dot(wake,vec2(.34,.86)));
       c+=vec3(.028,.021,.036)*(hash(gl_FragCoord.xy)-.5);
       c=mix(c,vec3(.343,.176,.198),.46*farSea);
-      c=mix(c,vec3(.101,.158,.22)+reflection*.41,smoothstep(.07,.72,travel));
+      c=mix(c,vec3(.063,.036,.081)+reflection*.36,smoothstep(.24,.82,travel));
       if(screen.y>=screen.x)c*=.46;
       float fade=1.-smoothstep(42.,123.,dist);
-      gl_FragColor=vec4(c,fade);
+      gl_FragColor=vec4(c,fade*(station>1.5?1.:1.-smoothstep(.48,.76,travel)));
     }
   `,{transparent:true,depthWrite:false})
   // A low bank of windblown mist between the two shores.
@@ -335,8 +303,8 @@ export function createMaterials(){
       float vapor=fbm(p*vec2(2.4,4.6)+wind);
       float fine=fbm(p*vec2(5.,9.)+wind*1.6+vapor*1.9);
       float cloud=.61*vapor+.39*fine;
-      float amount=.36*cut*smoothstep(.16,.76,cloud)*exp(-9.*(p.y+.06)*(p.y+.06));
-      vec3 color=mix(vec3(.05,.105,.15),vec3(.69,.806,.872),cloud);
+      float amount=.235*cut*smoothstep(.16,.76,cloud)*exp(-9.*(p.y+.06)*(p.y+.06));
+      vec3 color=mix(vec3(.145,.065,.132),vec3(1.,.664,.437),cloud);
       color*=.83+.47*exp(-dot(p-vec2(.24,0.),p-vec2(.24,0.))*3.);
       color+=.024*(hash(gl_FragCoord.xy)-.5);
       gl_FragColor=vec4(color,amount);

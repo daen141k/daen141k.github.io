@@ -1,3 +1,4 @@
+import {transit} from './materials.js?v=26'
 // Adapted from daen141k/17-83, src/geometry.ts, movement.ts, field.ts and studio.ts.
 import { CanvasTexture, DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, ShaderMaterial, MathUtils, Path, PlaneGeometry, AdditiveBlending } from './assets/three.js'
 import {
@@ -124,27 +125,6 @@ export class Part extends Group {
 
   // Snow accumulates on the exposed arcs. Shape both lips so the deposit
   // can be seen in profile as the stones move apart.
-  rime(r,angle,span,depth,m){
-    const W=14,H=25
-    const base=this.positions.length/3
-    for(let i=0;i<=W;i++){
-      const u=i/W,a=angle+u*span,ca=cos(a),sa=sin(a)
-      for(let j=0;j<=H;j++){
-        const v=j/H
-        const ridge=.55+.19*sin(48*a+9*v)+.13*cos(83*a-14*v)+.067*sin(110*a+68*v)+.06*cos(445*a-108*v)
-        const edge=Math.pow(sin(PI*v)*sin(PI*u),.22)
-        const height=r-.028+depth*edge*ridge
-        const z=-.99+1.93*v+.061*sin(61*a+v*1.1)
-        this.vertex(ca*height,sa*height,z,ca,sa,0,m,height)
-        if(i>0&&j>0){
-          const k=base+i*(H+1)+j
-          this.indices.push(k-H-2,k-1,k,k-H-2,k,k-H-1)
-        }
-      }
-    }
-    return this
-  }
-
   bolt(x,y,z,r=.055, dark=false) {
     this.ring(.68*r,1.34*r,z,.024,rhodium,.006,x,y,0,TAU,20)
     this.ring(0,1.1*r,z+.01,.016,carbon,.003,x,y,0,TAU,20)
@@ -348,7 +328,7 @@ function hand(p) {
   p.ring(0,.041,.105,.031,bright)
 }
 
-export function movement(root, material, glass, anchors) {
+export function movement(root, material, glass) {
   const rear=new Part(root)
   barrel(rear)
   rear.finish(material)
@@ -450,20 +430,14 @@ export function movement(root, material, glass, anchors) {
   satellites.ring(2.74,2.754,-.58,.016,silver,.006,0,0,-2.5,4.78)
   satellites.ring(2.788,2.796,-.621,.012,rhodium,.004,0,0,-1.9,1.87)
   satellites.finish(material)
-  for (const [part,x,y,z] of [[face,-1.45,1.58,.1],[casing,2.43,-.78,-.31],[balance,0,0,.36],[balance,.68,.59,.05],[balance,-1.25,-.06,.31],[rear,-1.95,.7,0]]) {
-    const node=new Group()
-    node.position.set(x,y,z)
-    part.add(node)
-    anchors.push(node)
-  }
-  // Outer, frost-covered voussoirs follow the pointer before peeling off the dial.
-  const rock =[0x9ca7b4,.31,.79,0,3]
+  // Segmented, machined bezel. Adjacent shoes rise with the pointer.
+  const rock =[0x705657,.76,.38,1,3]
   const lit =[0xe7f7ff,.2,.1,0,4]
   const outer =[]
   repeat(41,(a,i)=>{
     const block=new Part(root)
     const pitch=TAU/41
-    const radius=2.93+.047*sin(7*a)+.027*cos(13*a)
+    const radius=2.93+.008*cos(13*a)
     block.ring(2.62,radius,-.08,1.76,rock,.067,0,0,a,pitch-.008,14)
     block.ring(2.71,radius-.028,.79,.112,rock,.028,0,0,a+.006,pitch-.018,10)
     block.ring(2.667,2.699,.814,.037,lit,.008,0,0,a+.007,pitch-.022,10)
@@ -471,8 +445,6 @@ export function movement(root, material, glass, anchors) {
     block.ring(radius-.008,radius+.018,.46,.046,silver,.008,0,0,a,pitch-.01,11)
     if(i%3===0)block.bolt(...polar(2.806,a+.074),.844,.055,true)
     else block.box(...polar(2.819,a+.073),.846,.104,.012,.007,carbon,a+.073)
-    const capacity=sin(a+.29)
-    if(capacity>.18)block.rime(radius,a-.012,pitch+.015,.39*capacity**1.5,[0xf4f8ff,.02,.72,0,5])
     block.finish(material)
     outer.push(block)
   })
@@ -481,19 +453,14 @@ export function movement(root, material, glass, anchors) {
   halo.ring(2.52,2.562,.58,.055,rhodium,.014)
   halo.ring(2.53,2.73,-.51,1.1,carbon,.025)
   halo.finish(material)
-  for(const i of [5,13,19,1]){
-    const node=new Group()
-    node.position.set(...polar(2.805,(i+.5)*TAU/41),.86)
-    outer[i].add(node)
-    anchors.push(node)
-  }
   return function pose(t,phase,energy,hover,mobile,aim,hold) {
     const lift=MathUtils.smoothstep(phase,0,.47)
     outer.forEach((block,i)=>{
       const a=TAU*(i+.5)/outer.length
       const strength=hover*Math.exp(5*(cos(a-aim)-1))
       const weight=.82+.18*sin(17*a)
-      const gap=(.044+1.15*strength+hold*.62+lift*1.72+MathUtils.smoothstep(phase,.48,.96)*6)*weight
+      const clearance=1-.31*Math.abs(sin(a))**4
+      const gap=(.044+clearance*(1.11*strength+hold*.61)+lift*1.72+MathUtils.smoothstep(phase,.48,.96)*6)*weight
       block.position.set(gap*cos(a),gap*sin(a),.42*strength+lift*(sin(7*a)*.52-.32))
       block.rotation.z=lift*.146+.018*strength
       block.rotation.x=.047*cos(7*a)*(lift+hold)
@@ -586,6 +553,7 @@ void main(){
 }
 `
 const fragmentShader=`uniform sampler2D shadows;
+${transit}
 uniform sampler2D imprint;
 uniform vec3 source;
 uniform float pulse,opening,wind;
@@ -648,18 +616,17 @@ float visibility(float nDotL){
 void main(){
   vec3 n=normalize(vNormal);
   vec3 eye=normalize(cameraPosition-vPosition);
+  vec3 e=eclipseShape(-eye);
+  if(e.z>0.)discard;
   bool rock=vColor.a>.01 && vColor.a<.014;
   bool lit=vColor.a>.014 && vColor.a<.018;
-  bool crust=vColor.a>.018;
+
   vec2 q=vLocal.xy+vLocal.z*vec2(.31,.67);
   vec3 ice=texture2D(randomField,q*.029).xyz-.5;
   ice+=.71*(texture2D(randomField,q*.144+ice.xy*.004).xyz-.5);
   ice+=.54*(texture2D(randomField,q*.498).xyz-.5);
-  if(crust)n=normalize(cross(dFdx(vPosition),dFdy(vPosition))+.38*n);
-  float snow=smoothstep(.15,.83,n.y+.49*ice.z+.13*((vPosition.y-13.12)/1.2))*(1.-opening*.81);
   float metal=vSurface.x, rough=vSurface.y;
-  rough+=rock?.12:snow*.22;
-  n=normalize(n+ice*(rock?.33:.012+snow*.16));
+  n=normalize(n+ice*(rock?.042:.012));
   vec3 color=vColor.rgb;
   if(vColor.w>.001 && vColor.w<.006 && vLocal.z>.077) color*=texture2D(imprint,vLocal.xy/5.+.5).rgb;
   if(vColor.w>.006 && vColor.w<.01 && vLocal.z>.294) color*=texture2D(imprint,(vLocal.xy+vec2(.73,-.032))/2.95+.5).rgb;
@@ -675,7 +642,7 @@ void main(){
   chrome+=vec3(.31,.296,.285)*shine;
   #ifdef LENS
     vec3 glass=mix(color*.93,chrome,.24+.53*fres);
-    gl_FragColor=vec4(glass,.33+fres*.57);
+    gl_FragColor=vec4(glass*vec3(1.,.817,.715),(.226+fres*.61)*smoothstep(.6,.95,eclipse));
     return;
   #endif
   float ndl=max(0.,dot(n,source));
@@ -683,7 +650,7 @@ void main(){
   float bounce=clamp(.54+n.y*.29+.08*n.z,0.,1.);
   vec3 illumination=vec3(.377,.389,.405)+bounce*.318+vec3(1.,.994,.97)*(.103+.235*ndl)*shadow;
   vec3 porcelain=color*illumination;
-  vec3 metalColor=color*(sqrt(chrome)*.86+.028+rough*.22+groove*.079);
+  vec3 metalColor=color*(sqrt(max(chrome,vec3(0.)))*.86+.028+rough*.22+groove*.079);
   metalColor*=mix(.45,1.,shadow);
   porcelain+=chrome*(fres*.18+.019)+shine*.11;
   vec3 col=mix(porcelain,metalColor,metal);
@@ -696,36 +663,35 @@ void main(){
   col+=(random-.5)*(.009+.032*vSurface.z);
   // Roll off the highlights on the broad faces, retain the specular edge.
   col=min(col,vec3(.872))+.128*(1.-exp(-max(vec3(0.),col-.872)*7.8));
-  vec3 frost=vec3(.69,.763,.856)*(.47+.27*n.y+.37*ndl*shadow+.14*ice.z)+.058*fres;
-  col*=mix(vec3(.612,.654,.731),vec3(.896,.851,.824),opening);
-  col+=vec3(.048,.074,.115)+vec3(.13,.144,.139)*pow(max(0.,dot(n,source)),3.)*shadow;
-  col+=vec3(.063,.137,.214)*(.31+wind*.73)*exp(-abs(length(vLocal.xy)-2.57)*6.);
-  col=mix(col,frost,snow*.86);
-  if(rock)col=mix(col,frost,.47)+ice.r*.104;
-  if(crust)col=frost*.886+.057*ice.x;
-  if(lit)col=vec3(.83,.938,1.)+wind*.22;
-  if(color.r-color.b>.48)col=mix(col,vec3(.94,.25,.085)*(.68+.32*shadow),.77);
   float rim=pow(1.-clamp(dot(n,eye),0.,1.),2.);
-  col+=rim*max(n.x+.24,0.)*vec3(.18,.212,.244)*shadow;
-  col=mix(col,(col-.47)*1.23+.455,.82);
-  col+=vec3(.18,.271,.359)*(.1+wind+.13*pulse)*exp(-abs(length(vLocal.xy)-2.57)*4.);
-  col*=1.-.27*(1.-opening)*(1.-smoothstep(-1.41,-.54,((vPosition.y-13.12)/1.2)));
-  col=min(vec3(.754),col)+.172*(1.-exp(-max(vec3(0.),col-.754)*5.81));
-  float copper=pow(1.-abs(dot(n,eye)),2.)*smoothstep(.15,.83,n.x+.51*n.y);
-  col+=vec3(.39,.166,.032)*copper*(.58+opening);
-  col+=vec3(.27,.094,.033)*exp(-abs(length(vLocal.xy)-2.57)*15.)*(.46+.33*pulse+wind);
-  col*=1.-.11*opening;
-  float range=smoothstep(23.,86.,length(cameraPosition-vPosition));
-  float band=exp(-abs(length(vLocal.xy)-2.57)*7.);
-  col+=range*(vec3(.18,.28,.35)*band+.09*rim);
-  col=mix(col,vec3(.29,.397,.49),range*.38);
+  float base=dot(col,vec3(.254,.65,.096));
+  col=mix(col,base*vec3(1.027,.889,.761),.83);
+  col=(col-.314)*1.13+vec3(.312,.291,.294);
+  col+=vec3(.053,.028,.052)+vec3(.136,.076,.031)*pow(ndl,3.)*shadow;
+  col+=vec3(.67,.272,.079)*rim*smoothstep(-.18,.79,n.x+.38*n.y);
+  if(rock)col=col*.79+vec3(.092,.04,.019)*smoothstep(-.2,.72,n.y);
+  if(lit)col=vec3(1.,.822,.518)+wind*.38;
+  if(color.r-color.b>.48)col=vec3(1.,.203,.048)*(.71+.34*shadow+.18*pulse);
+  float band=exp(-abs(length(vLocal.xy)-2.57)*10.);
+  col+=vec3(.455,.191,.057)*band*(.32+.25*pulse+wind);
+  // The unlit movement first appears in silhouette. Raking light then
+  // picks out the outer edge, the enamel and finally the balance.
+  float show=smoothstep(.54,.986,eclipse+.094*e.x-.026*e.y);
+  col+=vec3(.17,.072,.024)*sin(show*3.141593);
+  float ring=exp(-abs(length(e.xy)-.969)*26.);
+  vec3 edge=vec3(.069,.034,.064)+vec3(1.,.384,.088)*ring;
+  edge+=vec3(1.,.672,.363)*exp(e.z*96.);
+  col=mix(edge,col,show);
+  col+=vec3(1.,.35,.067)*ring*(.395+.23*pulse)*(1.-opening);
+  col=min(vec3(.86),col)+.14*(1.-exp(-max(vec3(0.),col-.86)*7.1));
   gl_FragColor=vec4(col,1.);
 }
 `
 export function createWatch(shared){
-  const group=new Group(),anchors=[]
+  const group=new Group()
   const glint=new Vector3()
   const uniforms={
+    heliostat:shared.heliostat,eclipse:shared.eclipse,travel:shared.travel,
     lightMatrix:shared.lightSpace,shadows:shared.occlusion,
     imprint:{value:engrave()},randomField:{value:randomField},
     source:{value:new Vector3(.5,.8,.42).normalize()},
@@ -734,7 +700,7 @@ export function createWatch(shared){
   const metal=new ShaderMaterial({vertexShader,fragmentShader,uniforms})
   const glass=new ShaderMaterial({vertexShader,fragmentShader,uniforms,
     transparent:true,depthWrite:false,defines:{LENS:1}})
-  const pose=movement(group,metal,glass,anchors)
+  const pose=movement(group,metal,glass)
   group.position.y=5.72
   group.scale.setScalar(1.18)
   const halo=new Mesh(new PlaneGeometry(8.4,8.4),new ShaderMaterial({
@@ -742,25 +708,27 @@ export function createWatch(shared){
     vertexShader:`varying vec2 p; void main(){
       p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
-    fragmentShader:`varying vec2 p;uniform float wind,opening;
+    fragmentShader:`varying vec2 p;uniform float wind,opening,eclipse;
     void main(){
       float d=abs(length(p)-2.57);
       float rim=.22*exp(-d*13.)+.32*exp(-d*3.4)+.08*exp(-d*1.7);
       float sun=exp(-length(p-vec2(.51,2.52))*2.8);
-      gl_FragColor=vec4(1.,.51,.231,(rim*(.42+wind*.83)+sun*(.29+wind*.6))*(1.-opening));
+      gl_FragColor=vec4(1.,.51,.231,(rim*(.42+wind*.83)+sun*(.29+wind*.6))*(1.-opening)*smoothstep(.59,.98,eclipse));
     }`
   }))
   halo.position.z=1.16
   group.add(halo)
   const lens=[]
   group.traverse(o=>{if(o.material===glass||o===halo)lens.push(o)})
+  function orient(phase){
+    const finish=MathUtils.smoothstep(shared.eclipse.value,.69,1)
+    group.rotation.set(-.158-.133*phase,-.072+.027*finish-.32*phase,.027-.58*phase,'ZYX')
+  }
   function animate(t,phase,over,aim,hold,point,portrait){
-    group.rotation.set(-.26-.17*phase,-.99+.37*phase+.33*(1.-MathUtils.smoothstep(shared.travel.value,.04,.78)),.21-.82*phase,'ZYX')
-    group.position.y=5.72+.21*hold
     glint.set(point.x,point.y,over)
     uniforms.wind.value=.76*hold+(.5-.24*hold)*over
     uniforms.opening.value=MathUtils.smoothstep(phase,0,.82)
     pose(t,phase,shared.sound.value,over,portrait,aim-group.rotation.z,hold)
   }
-  return {group,anchors,animate,lens}
+  return {group,animate,orient,lens}
 }

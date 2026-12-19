@@ -1,30 +1,20 @@
-const tracks=['psiblades','Gymnopedie No 2','Gymnopedie No 3','Long Note Two']
-const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
-export function createAudio(state,changed,count){
+export function createAudio(state,changed){
   const media=document.querySelector('#player')
-  const scrub=document.querySelector('#seek'), pos=document.querySelector('#position'),end=document.querySelector('#duration')
-  const cachedTracks=new Map()
-  const trackSource=index=>cachedTracks.get(index)??('assets/music/'+encodeURIComponent(tracks[index])+(index===0?'.m4a':'.mp3'))
+  const url='assets/music/psiblades.m4a'
   async function preload(){
-    // Only the opening track is on the critical path. Keep direct URLs
-    // usable on browsers with restricted blob playback.
-    async function cache(index){
-      try{
-        const response=await fetch(trackSource(index),{signal:AbortSignal.timeout(index?30000:8000)})
-        if(response.ok)cachedTracks.set(index,URL.createObjectURL(await response.blob()))
-      }catch{}
-    }
-    await cache(0)
-    media.src=trackSource(0)
-    for(let i=1;i<tracks.length;i++)cache(i)
+    try{
+      const response=await fetch(url,{signal:AbortSignal.timeout(10000)})
+      if(!response.ok)throw Error(response.status)
+      media.src=URL.createObjectURL(await response.blob())
+    }catch{media.src=url}
     media.load()
   }
-  let track=0,desired=true,ctx,analyser,data,gain,windGain,attempt=0,volume=.26
+  let desired=true,ctx,analyser,data,gain,windGain,attempt=0,volume=.26
   media.volume=volume
   function notify(){state.playing=!media.paused&&!media.ended;if(windGain&&!state.playing)windGain.setTargetAtTime(0,ctx.currentTime,.028);changed()}
   function meter(){
     if(!window.AudioContext)return
-    if(!ctx)ctx=new AudioContext()
+    if(!ctx)try{ctx=new AudioContext()}catch{return}
     if(ctx.state!=='running'){
       ctx.resume().then(()=>{if(ctx.state==='running'&&!analyser)meter()}).catch(()=>{})
       return
@@ -71,69 +61,16 @@ export function createAudio(state,changed,count){
     if(!media.paused){desired=false;attempt++;media.pause();notify()}
     else{desired=true;meter();start()}
   }
-  let dragging=false,seekToken=0,localAudio=null,loading=null
-  function resetSeek(){
-    seekToken++
-    loading=null;dragging=false
-    if(localAudio)URL.revokeObjectURL(localAudio)
-    localAudio=null
-  }
-  function change(index){
-    resetSeek()
-    track=index;desired=true;state.audioError=false
-    meter()
-    media.src=trackSource(track)
-    progress();start();changed()
-  }
-  function paintTime(seconds,length){
-    pos.textContent=fmt(seconds)
-    end.textContent=length?fmt(length):'–:––'
-    scrub.value=length?Math.round(seconds/length*1000):0
-    scrub.setAttribute('aria-valuetext',pos.textContent)
-    scrub.style.setProperty('--played',(scrub.value/10)+'%')
-  }
-  function progress(){
-    if(!dragging)paintTime(media.currentTime,Number.isFinite(media.duration)?media.duration:0)
-  }
-  // Some static servers ignore Range. A blob makes all offsets seekable even there.
-  async function commitSeek(){
-    const token=++seekToken
-    const ratio=Number(scrub.value)/1000
-    const length=media.duration
-    if(!Number.isFinite(length)){dragging=false;return}
-    const wasPlaying=!media.paused
-    const buffered=media.seekable.length&&media.seekable.end(media.seekable.length-1)
-    if(!cachedTracks.has(track)&&!localAudio&&(buffered<length-.5||['localhost','127.0.0.1'].includes(location.hostname))){
-      try{
-        loading??=fetch(media.src).then(r=>{if(!r.ok)throw Error();return r.blob()})
-        const file=await loading
-        if(token!==seekToken)return
-        localAudio=URL.createObjectURL(file)
-        media.src=localAudio
-        media.currentTime=length*ratio
-        if(wasPlaying&&desired)start()
-      }catch{if(token!==seekToken)return;loading=null;media.currentTime=length*ratio}
-    }else media.currentTime=ratio*length
-    dragging=false
-  }
-  scrub.oninput=()=>{
-    dragging=true
-    if(Number.isFinite(media.duration))paintTime(scrub.value/1000*media.duration,media.duration)
-  }
-  scrub.onchange=commitSeek
-  scrub.onpointercancel=()=>{dragging=false;progress()}
-  scrub.onblur=()=>{if(dragging&&!loading)commitSeek()}
-  media.ontimeupdate=media.ondurationchange=media.onseeked=progress
   media.onplaying=()=>{
     media.autoplay=false
     if(!desired||document.hidden){media.pause();return}
     state.audioError=false;notify();meter()
   }
   media.onpause=notify
-  media.onended=()=>change((track+1)%count())
+  media.loop=true
   media.onerror=()=>{state.audioError=true;notify()}
   function wake(e){
-    if(e.target.closest?.('#sound,#play,#next,#prev,#unlock,#object,.tape'))return
+    if(e.target.closest?.('#sound'))return
     if(!state.entered||!desired||state.audioError)return
     meter()
     if(media.paused)start()
@@ -169,18 +106,5 @@ export function createAudio(state,changed,count){
     }
     return state.levels[3]
   }
-  function stop(){
-    seekToken++;dragging=false
-    desired=false
-    attempt++
-    media.pause()
-    media.currentTime=0
-    progress()
-    notify()
-  }
-  return {toggle,change,start,stop,preload,get index(){return track},set volume(v){
-    volume=v
-    if(gain)gain.gain.setTargetAtTime(v,ctx.currentTime,.024)
-    else media.volume=v
-  }}
+  return {toggle,start,preload}
 }
