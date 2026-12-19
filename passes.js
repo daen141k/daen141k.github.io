@@ -16,9 +16,9 @@ async function print(link,index,total){
     ink.font='400 226px unbounded, sans-serif'
     ink.fillText(glyph,384,618,316)
   }
-  const dial=link.hasAttribute("data-dial")
-  if(!dial&&identifiers[name])monogram()
-  else if(!dial){
+  const project=link.hasAttribute("data-project")
+  if(!project&&identifiers[name])monogram()
+  else if(!project){
     try{
       const data=await fetch('assets/icons/'+name.toLowerCase()+'.svg')
       if(!data.ok)throw Error(data.status)
@@ -42,7 +42,7 @@ async function print(link,index,total){
   ink.strokeStyle='#00ff00'
   ink.lineWidth=7
   ink.beginPath()
-  if(dial){
+  if(project){
     ink.moveTo(677,62);ink.lineTo(677,140)
     ink.moveTo(647,110);ink.lineTo(677,140);ink.lineTo(707,110)
   }else{
@@ -55,14 +55,6 @@ async function print(link,index,total){
   for(let i=0;i<total;i++){
     ink.fillStyle=i===index?'#00ff00':'#0000ff'
     ink.fillRect(552+i*20,985-(i===index?34:14),9,i===index?38:18)
-  }
-  if(dial){
-    ink.translate(384,540)
-    ink.fillStyle='#0000ff'
-    for(let i=0;i<83;i++){
-      ink.fillRect(-1.4,-279,2.8,i%5===0?18:7)
-      ink.rotate(2*Math.PI/83)
-    }
   }
   const plate=new T.CanvasTexture(page)
   plate.anisotropy=4
@@ -80,7 +72,6 @@ const vertexShader=`
   }
 `
 const fragmentShader=`
-  uniform float dial;
   uniform sampler2D ink;
   uniform float focus,lift,beat,falloff,halfPlate,split;
   varying vec3 vLocal,norm,eye;
@@ -106,7 +97,7 @@ const fragmentShader=`
     float polish=pow(abs(cos(angle-r.x*2.4+r.y*.7)),7.);
     float pixel=max(.00025,fwidth(d));
     float cut=cos(d*1240.)*(1.-smoothstep(.0012,.0048,pixel));
-    // Graphite, a satin nickel dial and a narrow polished enamel inlay.
+    // Graphite, satin nickel and a narrow polished enamel inlay.
     vec3 white=vec3(.973,.969,.95);
     vec3 steel=vec3(.265,.276,.302)+.23*plume+.31*polish+.085*cut+.17*spec;
     float grit=grain(floor(p*1640.))-.5;
@@ -126,10 +117,6 @@ const fragmentShader=`
     float rimline=abs(p.y+.225);
     if(abs(p.x)<.321)c+=vec3(.24)*exp(-rimline*690.);
     c*=1.-.24*smoothstep(.22,.23,-p.y);
-    if(dial>.5){
-      float ring=abs(d-.238);
-      c=mix(c,steel*.68,1.-smoothstep(.006,.006+pixel,ring));
-    }
     c=mix(c,white,stamp.b*.4);
     float rim=texture2D(ink,uv+vec2(.002,.003)).r-texture2D(ink,uv-vec2(.002,.003)).r;
     float shadow=texture2D(ink,uv+vec2(-.008,.011)).r;
@@ -149,21 +136,6 @@ const fragmentShader=`
     c+=tint*(.034+.033*lift)*exp(-abs(inset-.01)*56.);
     c=mix(c,edgeColour,trace);
     c+=.085*white*exp(-abs(inset-.012)*580.);
-    if(dial>.5){
-      float latch=(1.-smoothstep(.001,.001+pixel,abs(p.y)))*step(.244,d);
-      c=mix(c,vec3(.035)+.32*tint*split,latch);
-      // A recessed, machined lip runs along both edges of the cut.
-      float seam=abs(p.y);
-      if(seam<.012&&d>.232){
-        float rail=exp(-abs(seam-.005)*390.);
-        c+=rail*steel*(.32+.54*split);
-        c+=tint*split*exp(-abs(seam-.002)*900.);
-      }
-      if(d<.229){
-        if(d<.219)discard;
-        c=vec3(.038,.039,.045)+steel*.48*exp(-abs(d-.222)*510.);
-      }
-    }
     if(vLocal.z<.0168)c=(tint*.57+steel*.48)*(.42+.33*abs(n.y)+.35*spec);
     c*=.81+.19*focus;
     gl_FragColor=vec4(c*(1.-falloff*.4),1.);
@@ -180,16 +152,16 @@ export function makePasses(renderer,links){
   path.lineTo(-w,h-b);path.quadraticCurveTo(-w,h,-w+b,h)
   const geometry=new T.ExtrudeGeometry(path,{depth:.014,bevelSize:.004,bevelThickness:.004,bevelSegments:4,curveSegments:9})
   const holder=document.querySelector('#passes')
-  const mount=new T.Object3D()
+  const source=new T.Vector3()
   const objects=links.map((link,i)=>{
     const uniforms={
-      dial:{value:Number(link.hasAttribute('data-dial'))},ink:{value:null},
+      ink:{value:null},
       focus:{value:0},falloff:{value:0},halfPlate:{value:0},split:{value:0},lift:{value:0},beat:{value:0}
     }
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms}))
     layer.add(mesh)
     let lower
-    if(link.hasAttribute('data-dial')){
+    if(link.hasAttribute('data-project')){
       uniforms.halfPlate.value=1
       const base={...uniforms,halfPlate:{value:-1}}
       lower=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:base}))
@@ -197,7 +169,7 @@ export function makePasses(renderer,links){
     }
     return {link,mesh,uniforms,lower}
   })
-  const ready=Promise.all(['unbounded','ibm-plex-mono'].map(f=>document.fonts.load('400 42px '+f,'Telegram 017'))).catch(()=>{}).then(()=>
+  const ready=Promise.all(['unbounded','ibm-plex-mono'].map(f=>document.fonts.load('400 42px '+f,'Telegram ПОЛЕ 017'))).catch(()=>{}).then(()=>
     Promise.all(objects.map(async({link,uniforms},i)=>{uniforms.ink.value=await print(link,i,objects.length)}))
   )
   // Project the same faces back into a narrow band of broken reflections.
@@ -256,12 +228,12 @@ export function makePasses(renderer,links){
     const align=smooth(open,0,.4)
     const slide=state.slide
     const reveal=smooth(slide,-1.12,-.02)
-    // A finite strip curves away from the lens. End margins bring the
+    // A finite strip curves away from the camera. End margins bring the
     // first and final faces inwards on wide screens without looping.
     const inset=Math.max(0,(w-unit*.92)*.26)
     const margin=inset*(smooth(slide,last-1.6,last)-1+smooth(slide,0,1.6))
     const entry=(1-reveal)*(w*.63+unit*.68)
-    let watchVisible=false
+    let dropVisible=false
     for(const [i,{mesh,link,uniforms,lower}] of objects.entries()){
       const offset=i-slide
       const d=Math.abs(offset)
@@ -277,7 +249,7 @@ export function makePasses(renderer,links){
       const altitude=origin+unit*(.024*lift+.011*Math.sin(i*3+drift*.76)-.064*retreat-.023*arc)*(1-align)
       const z=unit*(.075*lift+.009*beat)-depth*(.24*retreat+.074*d+.35*(1-reveal))
       const gap=unit*(.658+.158/(1+.3*d)-.046*(1-smooth(w/h,.65,1.05)))
-      const lane=offset*gap+entry+margin*(1-align)-(lower?0:align*w*.72)
+      const lane=offset*gap+entry+margin-(lower?0:align*w*1.04)
       const side=lane*(1-z/depth)
       const visible=Math.abs(lane)<w*.5+unit*.54
       link.hidden=!visible
@@ -287,10 +259,10 @@ export function makePasses(renderer,links){
       mesh.rotation.set(pitch,angle,roll,'YXZ')
       mesh.position.set(side,altitude,z)
       if(lower){
-        watchVisible=true
-        mount.position.copy(mesh.position)
-        mount.quaternion.copy(mesh.quaternion)
-        // The two halves leave the dial on its own spindle.
+        dropVisible=true
+        // Screen position and radius of the liquid embedded in the last card.
+        const perspective=depth/(depth-z)
+        source.set(lane,altitude*perspective,unit*.173*perspective)
         lower.position.copy(mesh.position)
         lower.quaternion.copy(mesh.quaternion)
         mesh.position.y+=split*h*.72
@@ -305,7 +277,7 @@ export function makePasses(renderer,links){
       link.style.transform='translate(-50%,-50%) translate3d('+side+'px,'+(-altitude)+'px,'+z+'px) rotateY('+angle+'rad) rotateX('+(-pitch)+'rad) rotateZ('+(-roll)+'rad)'
       link.style.zIndex=String(100-Math.round(d*10))
     }
-    return watchVisible
+    return dropVisible?source:null
   }
 
   function render(state,t){
@@ -331,25 +303,5 @@ export function makePasses(renderer,links){
     renderer.autoClear=clear
   }
 
-  // Put the observer in the dial's coordinate system, preserving the
-  // perspective of the plate. The last part of the move joins the lake camera.
-  const observer=new T.PerspectiveCamera()
-  const turn=new T.Quaternion(),north=new T.Vector3(0,1,0)
-  function dialView(camera,center,due,open){
-    const blend=smooth(open,.07,.87)
-    observer.copy(lens)
-    turn.copy(mount.quaternion).invert()
-    observer.quaternion.setFromAxisAngle(north,due).multiply(turn)
-    observer.position.subVectors(lens.position,mount.position).applyQuaternion(observer.quaternion)
-    observer.position.multiplyScalar(15.1/unit*(1-.14*smooth(open,0,.54))).add(center)
-    observer.position.lerp(camera.position,blend)
-    observer.quaternion.slerp(camera.quaternion,blend)
-    // Interpolate focal length, not field angle, through the change of lenses.
-    const a=observer.projectionMatrix.elements,b=camera.projectionMatrix.elements
-    for(const i of [0,5,8,9,10,14])a[i]+=blend*(b[i]-a[i])
-    observer.projectionMatrixInverse.copy(observer.projectionMatrix).invert()
-    observer.updateMatrixWorld()
-    return observer
-  }
-  return {ready,layout,render,dialView}
+  return {ready,layout,render}
 }

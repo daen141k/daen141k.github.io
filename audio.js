@@ -79,7 +79,7 @@ export function createAudio(state,changed){
         const rim=Math.sin(Math.PI*state.slide)**2
         const depth=(moving?strength:0)*(1-slide*.76*(1-rim))
         const glide=(p,v)=>p.setTargetAtTime(v,now,moving?.045:.115)
-        glide(shelf.gain,-depth*(3.25+1.9*state.aperture))
+        glide(shelf.gain,-depth*(3.25+1.9*state.unseal))
         glide(send.gain,.165*depth)
         if(pan)glide(pan.pan,slide*Math.sin(2*Math.PI*state.slide)*-.79)
       }

@@ -1,12 +1,12 @@
-export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,closeContact,drawer,passes,$,all}){
+export function bindJourney({state,frames,root,request,t,paintNav,hide,closeContact,drawer,passes,$,all}){
   const smooth=v=>v*v*(3-2*v)
   // The playhead belongs to the visitor. A wheel step or swipe can be
   // reversed mid-flight. Only explicit navigation animates to a landmark.
   const first=.2,interval=.125
   const stop=i=>first+interval*i
   const lastPass=passes.length-1,finalCard=stop(lastPass)
-  const dial=finalCard+.35,end=state.end=dial+.185
-  const stops=[0,first,dial]
+  const end=state.end=finalCard+.35
+  const stops=[0,first,end]
   const nearest=x=>Math.min(lastPass,Math.max(0,Math.round((x-first)/interval)))
   const clamp=v=>Math.min(1,Math.max(0,v))
   const ramp=(x,a,b)=>smooth(clamp((x-a)/(b-a)))
@@ -26,16 +26,16 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     current.href=passes[index].href
     current.firstChild.textContent=passes[index].firstChild.textContent
     prev.disabled=index===0
-    next.setAttribute('aria-label',index===lastPass?'17:83':t('next'))
+    next.setAttribute('aria-label',index===lastPass?'ПОЛЕ':t('next'))
     current.lastElementChild.className='icon '+(index===lastPass?'down':'up-right')
   }
-  const revealDial=e=>{
+  const showProject=e=>{
     if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     go(2)
   }
-  passes[lastPass].addEventListener('click',revealDial)
-  current.addEventListener('click',e=>{if(selected===lastPass)revealDial(e)})
+  passes[lastPass].addEventListener('click',showProject)
+  current.addEventListener('click',e=>{if(selected===lastPass)showProject(e)})
   select(0)
   function compose(x){
     here=state.position=x
@@ -44,27 +44,21 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     state.slide=Math.min(lastPass,slide)
     state.unseal=clamp((x-finalCard)/.35)
     select(nearest(x))
-    // Preserve the dial's optical timing independently of the number of profiles.
     const glide=clamp(slide/lastPass)
     const climb=state.unseal
     const route=state.route=x<first?.112*x/first:
-      x<finalCard?.112+.048*glide:.16+.266*climb+Math.max(0,x-dial)
+      x<finalCard?.112+.048*glide:.16+.266*climb
     state.passage=ramp(x,.054,first)*(1-ramp(x,finalCard,finalCard+.137))
     state.travel=x<first?.175*ramp(x,.034,first):.175+.258*glide+.567*smooth(climb)
-    state.aperture=ramp(route,.463,.611)
     if(scene!==state.scene){
       state.scene=scene
       paintNav()
       $('#announce').textContent=t(['profile','social','projects'][scene])
     }
-    const inside=route>.541
-    if(state.inspect!==inside)inspect(inside)
-    frames[2].classList.toggle('inside',inside)
-    const arrival=ramp(route,.339,.38)
-    const middle=arrival*(1-ramp(route,.477,.514)+ramp(route,.565,.594))
+    const arrival=ramp(climb,.53,.9)
     const gallery=ramp(x,first-.078,first-.021)*(1-ramp(climb,0,.18))
 
-    const visibility=[1-ramp(route,.006,.04),gallery,middle]
+    const visibility=[1-ramp(route,.006,.04),gallery,arrival]
     frames.forEach((f,i)=>{
       const reveal=visibility[i]
       const opacity=ramp(reveal,.04,.68)
@@ -72,12 +66,12 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
       f.style.setProperty('--reveal',reveal)
       f.inert=opacity<.65
     })
-    $('#shade').style.setProperty('--alpine',arrival)
-    $('#shade').style.setProperty('--dusk',ramp(route,.278,.39)*(1-ramp(route,.57,.642)))
-    $('#shade').style.setProperty('--letterbox',ramp(route,.44,.54))
+    const studio=ramp(climb,.21,.83)
+    root.style.setProperty('--studio',studio)
+    root.classList.toggle('on-paper',studio>.54)
     root.style.setProperty('--path',x/end)
     if(!rail.matches(':active')&&document.activeElement!==rail)rail.value=Math.round(x*1000)
-    const up=x>end-.002||document.body.classList.contains('no-gl')&&x>=dial
+    const up=x>end-.002
     $('#scroll span').textContent=t(up?'return':'scroll')
     $('#scroll').setAttribute('aria-label',$('#scroll span').textContent)
     $('#scroll i').className='icon '+(up?'up':'down')
@@ -115,14 +109,12 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     clearTimeout(settleTimer)
     if(!state.entered||drawer.open)return
     closeContact()
-    state.freeze=false
     goal=Math.max(0,Math.min(end,amount))
     flight=null
     main.inert=false
     if(reduced()){
       cancelAnimationFrame(frameId)
       frameId=speed=last=0
-      if(goal===end&&document.body.classList.contains('no-gl'))goal=dial
       compose(goal);rail.value=Math.round(goal*1000);return
     }
     if(animate&&Math.abs(goal-here)>.002){
@@ -140,7 +132,6 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
   }
   all('[data-jump]').forEach(el=>el.onclick=async()=>{await hide();go(Number(el.dataset.jump))})
   all('[data-scene]').forEach(el=>el.onclick=()=>go(Number(el.dataset.scene)))
-  $('#inspect').onclick=()=>moveTo(state.inspect?dial:end,true)
   function advance(dir){
     const from=nearest(flight?goal:here)
     const target=from+dir
@@ -151,17 +142,17 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     if(focusPass&&reduced()){passes[target].focus({preventScroll:true});focusPass=false}
   }
   state.nextPass=advance
+  state.goHome=()=>go(0)
   state.goEnd=()=>moveTo(end,true)
   state.step=dir=>{
     if(state.scene===1)advance(dir)
     else if(state.scene===0){if(dir>0)go(1)}
-    else if(dir<0)moveTo(here>dial+.02?dial:finalCard,true)
-    else moveTo(here<dial-.002?dial:end,true)
+    else moveTo(dir<0?finalCard:end,true)
   }
   prev.onclick=()=>advance(-1)
   next.onclick=()=>advance(1)
   $('#scroll').onclick=()=>{
-    if(here>end-.002||document.body.classList.contains('no-gl')&&here>=dial)go(0)
+    if(here>end-.002)go(0)
     else state.step(1)
   }
   let nextStep=0,wheelStart=0,lastWheel=-Infinity
@@ -185,17 +176,22 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
     if(now-lastWheel>285)wheelStart=flight?here:goal
     lastWheel=now
     scrub(reduced()?pixels:Math.max(-.102,Math.min(.102,pixels/scale)))
-    if(!reduced()&&goal>=first-.087&&goal<=finalCard+.092){
+    if(!reduced()&&goal>=first-.087&&goal<end){
       // A paused wheel should never leave the profile beyond the edge of the frame.
       settleTimer=setTimeout(()=>{
         if(!drawer.open&&!flight&&!swipe&&!drag){
+          if(goal>finalCard+.092){
+            const reverse=wheelStart-goal>.014||goal<wheelStart&&wheelStart<end-.001
+            moveTo(reverse?finalCard:end,true)
+            return
+          }
           let index=nearest(goal)
           const direction=Math.sign(goal-wheelStart)
           if(Math.abs(wheelStart-stop(index))<.002&&Math.abs(goal-wheelStart)>.017)index+=direction
           if(goal<first&&direction<0)index=-1
           if(goal>finalCard&&direction>0&&wheelStart>=finalCard-.025)index=lastPass+1
           if(index<0||index>lastPass){
-            moveTo(index<0?0:dial,true)
+            moveTo(index<0?0:end,true)
           }else moveTo(stop(index),true)
         }
       },285)
@@ -267,23 +263,26 @@ export function bindJourney({state,frames,root,request,t,paintNav,inspect,hide,c
       blockClick=true
       const d=swipe.horizontal?swipe.startX-swipe.x:swipe.startY-swipe.y
       if(reduced()&&Math.abs(d)>40)scrub(d)
-      else if(!reduced()&&goal>=first-.085&&goal<=finalCard+.092){
+      else if(!reduced()&&goal>finalCard+.092){
+        moveTo(d>45||(d>=-45&&goal>(finalCard+end)*.5)?end:finalCard,true)
+      }else if(!reduced()&&goal>=first-.085){
         let index=Math.round((goal-first)/interval)
         const start=Math.round((swipe.from-first)/interval)
         if(swipe.from>=first-.001&&swipe.from<=finalCard+.001&&index===start&&Math.abs(d)>55)index+=Math.sign(d)
-        moveTo(index<0?0:index>lastPass?dial:stop(index),true)
+        moveTo(index<0?0:index>lastPass?end:stop(index),true)
       }
     }
     swipe=null
   },{passive:true})
   addEventListener('touchcancel',()=>{swipe=null})
   rail.onchange=()=>{
-    if(!reduced()&&goal>=first-.06&&goal<=finalCard+.06)moveTo(stop(nearest(goal)),true)
+    if(!reduced()&&goal>finalCard)moveTo(goal>(finalCard+end)/2?end:finalCard,true)
+    else if(!reduced()&&goal>=first-.06)moveTo(stop(nearest(goal)),true)
   }
   rail.oninput=()=>{
     const x=Number(rail.value)/1000
     if(!reduced()){moveTo(x);return}
-    moveTo(x<first/2?0:x>dial+.09?end:x>(finalCard+dial)/2?dial:stop(nearest(x)))
+    moveTo(x<first/2?0:x>(finalCard+end)/2?end:stop(nearest(x)))
   }
   state.alignSection=()=>state.scene===1?moveTo(stop(selected)):go(state.scene)
   return go

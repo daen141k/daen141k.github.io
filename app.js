@@ -1,7 +1,7 @@
-import {bindJourney} from './journey.js?v=30'
-import {createScene} from './scene.js?v=30'
-import {createAudio} from './audio.js?v=30'
-import {connectDiscord} from './discord.js?v=30'
+import {bindJourney} from './journey.js?v=31'
+import {createScene} from './scene.js?v=31'
+import {createAudio} from './audio.js?v=31'
+import {connectDiscord} from './discord.js?v=31'
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement, drawer=$('#drawer'), frames=all('.frame')
@@ -10,10 +10,9 @@ const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const words={
   volume:['Громкость','Volume'],channel:['Профиль','Profile'],ask:['Анонимный вопрос','Ask anonymously'],
   path:['Прокрутка','Scroll position'],
-  profile:['Профиль','Profile'],projects:['17:83','17:83'],social:['Соцсети','Socials'],
+  profile:['Профиль','Profile'],projects:['Проекты','Projects'],social:['Соцсети','Socials'],
   navigation:['Разделы','Sections'],menu:['Меню','Menu'],all:['Все ссылки','All links'],
-  mechanism:['Механизм','Movement'],back:['Циферблат','Dial'],
-  hold:['Зажми, чтобы остановить','Hold to stop time'],
+  fluid:['Магнитная жидкость','Ferrofluid'],upcoming:['Следующий проект','Next project'],wip:['В работе','In progress'],
   launch:['Открыть проект','Open project'],
   now:['Активность','Activity'],prev:['Предыдущий профиль','Previous profile'],next:['Следующий профиль','Next profile'],
   error:['Запись недоступна','Track unavailable'],
@@ -33,7 +32,7 @@ const words={
 }
 let english=(get('lang')||navigator.language).toLowerCase().startsWith('en')
 const t=k=>words[k]?.[Number(english)]??k
-const state={position:0,route:0,passage:0,unseal:0,aperture:0,freeze:false,travel:0,slide:0,scene:0,inspect:false,paused:false,playing:false,entered:false,
+const state={position:0,route:0,passage:0,unseal:0,travel:0,slide:0,scene:0,paused:false,playing:false,entered:false,
   reduced:get('motion')?get('motion')==='reduced':matchMedia('(prefers-reduced-motion: reduce)').matches}
 let light=get('theme')==='light'
 let panel='links',closing=false
@@ -47,10 +46,10 @@ const accounts=[
   ['guns.lol','daen141kk','https://guns.lol/daen141kk'],
 ]
 const projectLink=$('.launch').href
-const passes=[...accounts,['17:83','daen141kk',projectLink]].map(([name,handle,url])=>{
+const passes=[...accounts,['ПОЛЕ','/pole',projectLink]].map(([name,handle,url])=>{
   const link=document.createElement('a')
   link.className='social-pass'
-  if(url===projectLink)link.dataset.dial=''
+  if(url===projectLink)link.dataset.project=''
   link.href=url
   link.target='_blank'
   link.rel='noopener'
@@ -257,7 +256,7 @@ function show(view){
   for(const name of ['links','presence'])$('#'+name).hidden=name!==panel
   drawer.showModal()
   $('.sheet').scrollTop=0
-  state.paused=true;state.freeze=false
+  state.paused=true
   if(!state.reduced)opening=drawer.animate([
     {transform:'translateX(60px)',opacity:0},
     {transform:'none',opacity:1}
@@ -276,41 +275,8 @@ all('[data-open]').forEach(el=>el.onclick=()=>show(el.dataset.open))
 $('#drawer button.close').onclick=hide
 drawer.addEventListener('cancel',e=>{e.preventDefault();hide()})
 drawer.onclick=e=>{if(e.target===drawer)hide()}
-function inspect(active){
-  state.inspect=active
-  $('#inspect').setAttribute('aria-pressed',String(active))
-  const label=$('#inspect span')
-  label.dataset.i=active?'back':'mechanism'
-  label.textContent=t(label.dataset.i)
-  request()
-}
-const count=$('#elapsed span'),tick=$('#second-hand')
-$('#second-marks').setAttribute('d',Array.from({length:83},(_,i)=>
-  `M${i+.5} 0v${i%10===0||i===82?9:5}`).join(' '))
-let lastTick=-1
-state.progress=(sec,hold)=>{
-  frames[2].classList.toggle('held',hold>.2)
-  if(lastTick!==Math.floor(sec)){
-    lastTick=Math.floor(sec)
-    count.textContent=String(lastTick).padStart(2,'0')
-    tick.setAttribute('d',`M${lastTick+.5} 0v12`)
-  }
-}
-const go=bindJourney({state,frames,root,request,t,paintNav,inspect,hide,closeContact,drawer,passes,$,all})
-// Press on the dial or numerals to suspend the escapement and the wind.
-addEventListener('pointerdown',e=>{
-  if(e.button!==0||state.route<.38||state.route>.635||drawer.open||e.target.closest('button,a,input,#mixer'))return
-  state.freeze=true
-})
-for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>state.freeze=false)
+bindJourney({state,frames,root,request,t,paintNav,hide,closeContact,drawer,passes,$,all})
 addEventListener('keydown',e=>{
-  if(e.code==='Space'&&state.scene===2&&!drawer.open&&!e.target.closest('button,a,input')){
-    e.preventDefault();state.freeze=true
-  }
-})
-addEventListener('keyup',e=>{if(e.code==='Space')state.freeze=false})
-addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&state.inspect&&!drawer.open){go(2);return}
   if(!state.entered||drawer.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return
   if(state.scene===1&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','PageDown','PageUp'].includes(e.key)){
     e.preventDefault()
@@ -318,7 +284,7 @@ addEventListener('keydown',e=>{
     return
   }
   const keys={ArrowUp:state.scene-1,ArrowLeft:state.scene-1,PageUp:state.scene-1,ArrowDown:state.scene+1,ArrowRight:state.scene+1,PageDown:state.scene+1,Home:0,End:2}
-  if(Object.hasOwn(keys,e.key)){e.preventDefault();if(e.key==='End')state.goEnd();else state.step(keys[e.key]-state.scene)}
+  if(Object.hasOwn(keys,e.key)){e.preventDefault();if(e.key==='End')state.goEnd();else if(e.key==='Home')state.goHome();else state.step(keys[e.key]-state.scene)}
   if(e.code==='Space'&&state.scene===1&&e.target===document.body){
     e.preventDefault()
     if(!e.repeat)audio.toggle()
@@ -331,7 +297,7 @@ siteControls.forEach(control=>{control.inert=true})
 enter.textContent=english?'Press to continue':enter.textContent
 indicator.setAttribute('aria-label',english?'Loading':'Загрузка')
 const fonts=Promise.all(['unbounded','onest','ibm-plex-mono'].map(family=>
-  document.fonts.load(`400 16px ${family}`,'ABC АБВ 17:83')
+  document.fonts.load(`400 16px ${family}`,'ABC АБВ ПОЛЕ')
 ))
 Promise.allSettled([fonts, request.warm?.(), audio.preload()]).then(()=>{
   indicator.hidden=true

@@ -36,7 +36,7 @@ float fbm(vec2 p){
   for(int j=0;j<5;j++){r+=a*noise(p);p=m*p+13.2;a*=.5;}
   return r;
 }
-uniform float t,sound,station,opening,freeze,closeFocus;
+uniform float t,sound,station;
 ${transit}
 uniform vec2 drift;
 uniform vec2 focus,mouse,screen;
@@ -62,37 +62,26 @@ float shade(vec3 point,vec3 normal){
 }
 `
 export function createMaterials(){
-  const u={aperture:{value:new T.Vector4(0,0,1,1)},attach:{value:0},wakes:{value:Array.from({length:6},()=>new T.Vector4(0,0,-10,0))},
-    eclipse:{value:0},heliostat:{value:new T.Vector3()},closeFocus:{value:0},opening:{value:0},freeze:{value:0},travel:{value:0},drift:{value:new T.Vector2()},cut:{value:0},t:{value:0},sound:{value:0},station:{value:0},
+  const u={wakes:{value:Array.from({length:6},()=>new T.Vector4(0,0,-10,0))},
+    eclipse:{value:0},heliostat:{value:new T.Vector3()},travel:{value:0},drift:{value:new T.Vector2()},cut:{value:0},t:{value:0},sound:{value:0},station:{value:0},
     focus:{value:new T.Vector2()},mouse:{value:new T.Vector2()},screen:{value:new T.Vector2()},mirror:{value:null},
     mirrorMatrix:{value:new T.Matrix4()},occlusion:{value:null},texel:{value:1/2048},lightSpace:{value:new T.Matrix4()}}
   const shader=(vertexShader,fragmentShader,opts={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader:noise+fragmentShader,...opts})
   const sky=shader(`
-    varying vec2 ndc;
     varying vec3 direction;
     void main(){
-      ndc=position.xy;
       vec4 view=inverse(projectionMatrix)*vec4(position.xy,1.,1.);
       direction=view.xyz*mat3(viewMatrix);
       gl_Position=vec4(position.xy,.99999,1.);
     }
   `,`
     varying vec3 direction;
-    varying vec2 ndc;
-    uniform vec4 aperture;
-    uniform float attach;
     void main(){
       vec3 ray=normalize(direction);
       float y=ray.y;
       vec2 p=vec2(atan(-ray.x,-ray.z)-.48,y);
       vec3 source=normalize(heliostat-cameraPosition);
       vec3 e=eclipseShape(ray);
-      if(attach>0. && cameraPosition.y>0.){
-        vec2 point=(ndc-aperture.xy)/aperture.zw;
-        vec2 offset=vec2(2.14,.24182)*(1.-smoothstep(.0,.8,eclipse));
-        float moon=length(point-offset)-1.-2.*smoothstep(.78,.99,eclipse);
-        e=mix(e,vec3(point,moon),attach);
-      }
       float d=distance(ray,source);
       float radius=length(e.xy);
       float blur=max(.0001,fwidth(radius)*.82);
@@ -116,7 +105,7 @@ export function createMaterials(){
       c+=vec3(.99,.52,.33)*(.13+.32*high)*smoothstep(.53,.73,thread)*(1.-plume);
       c+=vec3(1.,.66,.35)*.12*smoothstep(.52,.67,body)*(1.-smoothstep(.56,.66,body));
       // Cloud filaments catch the last rim of daylight. The horizon
-      // remains backlit at totality, well below the projected dial.
+      // remains backlit at totality, well below the sun.
       float dusk=max(smoothstep(.22,.91,travel),.79*station);
       float bands=exp(-max(0.,y)*7.1);
       vec3 umbra=mix(vec3(.067,.043,.092),vec3(.69,.259,.175),bands);
@@ -128,27 +117,13 @@ export function createMaterials(){
       float stars=smoothstep(.987,1.,hash(floor(starGrid)))*exp(-dot(starPoint,starPoint)*14.);
       umbra+=stars*.44*smoothstep(.08,.31,y)*(1.-plume*.91);
       c=mix(min(c,vec3(1.)),umbra,dusk);
-      float covered=1.-smoothstep(-blur,blur,e.z);
       float separation=abs(radius-1.);
-      float spark=exp(-abs(e.z)*17.-separation*24.);
       vec3 sun=vec3(1.,.984,.816)-vec3(.0,.053,.085)*plume;
-      sun=mix(sun,vec3(1.,.849,.511),eclipse);
-      c=mix(c,sun,disk*(1.-plume*.24*(1.-eclipse))*(1.-covered));
-      c=mix(c,vec3(.064,.037,.067),covered*disk*.99*(1.-smoothstep(.0,.32,closeFocus)));
-      float eclipseLight=.44*eclipse*(1.-smoothstep(.015,.38,closeFocus));
-      if(eclipseLight>.001){
-        vec2 spoke=e.xy/max(radius,.001);
-        float corona=fbm(spoke*11.3+vec2(.031*t,radius*.61));
-        corona+=.25*noise(spoke*142.+radius*4.);
-        float flame=exp(-separation*(8.4-4.3*corona))*(.087+.17*corona*corona);
-        c+=vec3(1.,.484,.181)*(flame+.51*exp(-separation*74.)+1.55*spark)*eclipseLight;
-        c+=vec3(.172,.048,.009)*exp(-separation*2.7)*eclipseLight*(.72+sound*.4);
-      }
+      c=mix(c,sun,disk*(1.-plume*.24)*(1.-eclipse));
       c+=vec3(.07,.056,.031)*exp(-separation*3.)*(1.-dusk);
       c+=station*(1.-eclipse)*vec3(.24,.079,.014)*exp(-2.6*separation);
       c*=mix(vec3(1.),vec3(.89,.82,.91),station*(1.-eclipse)*(1.-disk));
       c*=1.-.45*eclipse;
-      c+=freeze*vec3(.102,.043,.029);
       gl_FragColor=vec4(c+.027*(hash(gl_FragCoord.xy)-.5),1.);
     }
   `,{depthWrite:false,depthTest:false})

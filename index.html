@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101010">
-  <meta name="description" content="daen141kk — соцсети, проект «17:83» и ссылки.">
+  <meta name="description" content="daen141kk — соцсети, проект «ПОЛЕ» и ссылки.">
   <meta property="og:title" content="daen141kk">
-  <meta property="og:description" content="daen141kk · Соцсети · 17:83">
+  <meta property="og:description" content="daen141kk · Соцсети · ПОЛЕ">
   <title>daen141kk</title>
-  <link rel="icon" href="assets/mark.svg?v=30">
+  <link rel="icon" href="assets/mark.svg?v=31">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/unbounded-latin.woff2">
-  <link rel="stylesheet" href="style.css?v=30">
-  <script type="module" src="app.js?v=30"></script>
+  <link rel="stylesheet" href="style.css?v=31">
+  <script type="module" src="app.js?v=31"></script>
 </head>
 <body>
   <div id="entry">
-    <img src="assets/mark.svg?v=30" alt="" width="58" height="51">
+    <img src="assets/mark.svg?v=31" alt="" width="58" height="51">
     <div id="entry-loading" role="status" aria-label="Загрузка"></div>
     <button id="entry-start" type="button" hidden>Нажмите, чтобы продолжить</button>
   </div>
@@ -27,11 +27,11 @@
     <div id="shade"></div>
   </div>
   <header>
-    <button class="home" data-scene="0" aria-label="daen141kk"><img src="assets/mark.svg?v=30" alt="" width="58" height="51"></button>
+    <button class="home" data-scene="0" aria-label="daen141kk"><img src="assets/mark.svg?v=31" alt="" width="58" height="51"></button>
     <nav aria-label="Навигация" data-label="navigation">
       <button data-scene="0" data-i="profile" aria-current="page">Профиль</button>
       <button data-scene="1" data-i="social">Соцсети</button>
-      <button data-scene="2" data-i="projects">17:83</button>
+      <button data-scene="2" data-i="projects">Проекты</button>
     </nav>
     <div class="tools">
       <button class="language" aria-label="Switch to English"><span>RU</span><em>/</em><span>EN</span></button>
@@ -56,19 +56,20 @@
         <button id="following" data-label="next" aria-label="Следующий профиль"><i class="icon down"></i></button>
       </div>
     </section>
-    <section class="frame project" inert aria-labelledby="project">
-      <div class="watch-copy">
-        <h2 id="project">17:83</h2>
-        <div id="elapsed" aria-hidden="true">
-          <div><span>12</span><small>/ 83</small></div>
-          <svg viewBox="0 0 83 12" preserveAspectRatio="none"><path id="second-marks"/><path id="second-hand"/></svg>
-        </div>
-        <div class="watch-actions">
-          <a class="action caption launch" href="https://daen141k.github.io/17-83/" target="_blank" rel="noopener"><span data-i="launch">Открыть проект</span><i class="icon up-right" aria-hidden="true"></i></a>
-          <button id="inspect" class="caption action" aria-pressed="false"><span data-i="mechanism">Механизм</span><i aria-hidden="true">+</i></button>
-        </div>
+    <section class="frame project" inert data-label="projects" aria-label="Проекты">
+      <div class="field-copy">
+        <h2><a href="/pole/" target="_blank" rel="noopener" aria-label="ПОЛЕ">
+          <svg viewBox="0 0 490 100" fill="currentColor" aria-hidden="true">
+            <path d="M0 98V2H82V98H75V6H7V98Z"/>
+            <path fill-rule="evenodd" d="M188 0a50 50 0 1 1 0 100a50 50 0 1 1 0-100Zm0 4c-25 0-43 19-43 46s18 46 43 46 43-19 43-46-18-46-43-46Z"/>
+            <path d="M278 94c20-5 25-35 33-92h50v96h-7V6h-39c-7 55-12 89-37 93Z"/>
+            <path d="M420 2h69v4h-62v40h51v4h-51v44h63v4h-70Z"/>
+          </svg>
+        </a></h2>
+        <p data-i="fluid">Магнитная жидкость</p>
+        <a class="caption launch" href="/pole/" target="_blank" rel="noopener"><span data-i="launch">Открыть проект</span><i class="icon up-right" aria-hidden="true"></i></a>
+        <p class="upcoming"><span data-i="upcoming">Следующий проект</span><span data-i="wip">В работе</span></p>
       </div>
-      <span id="hold-note" data-i="hold">Зажми, чтобы остановить</span>
     </section>
   </main>
   <aside id="mixer" aria-label="psiblades">
@@ -88,7 +89,7 @@
       <button id="full" aria-label="На весь экран" data-label="full"><i class="icon full"></i></button>
     </div>
   </footer>
-  <input id="route" type="range" min="0" max="1610" value="0" data-label="path" aria-label="Прокрутка">
+  <input id="route" type="range" min="0" max="1425" value="0" data-label="path" aria-label="Прокрутка">
   <section id="contact" role="dialog" aria-labelledby="contactTitle" hidden>
     <div class="contact-skin">
       <div class="contact-bar caption">
@@ -109,15 +110,16 @@
   </section>
   <dialog id="drawer" aria-labelledby="panelTitle">
     <div class="sheet">
-      <div class="sheet-top"><img src="assets/mark.svg?v=30" width="43" alt=""><span class="caption">daen141kk</span><button class="close" data-label="close"><i class="icon close"></i></button></div>
+      <div class="sheet-top"><img src="assets/mark.svg?v=31" width="43" alt=""><span class="caption">daen141kk</span><button class="close" data-label="close"><i class="icon close"></i></button></div>
       <h2 id="panelTitle"></h2>
       <div id="links">
         <div class="mobile-links caption">
           <button data-jump="0" data-i="profile">Профиль</button>
           <button data-jump="1" data-i="social">Соцсети</button>
-          <button data-jump="2" data-i="projects">17:83</button>
+          <button data-jump="2" data-i="projects">Проекты</button>
         </div>
         <div id="directory"></div>
+        <a class="field-link" target="_blank" rel="noopener" href="/pole/"><b>ПОЛЕ</b><span data-i="fluid">Магнитная жидкость</span><i class="icon up-right"></i></a>
         <div class="extras">
           <a target="_blank" rel="noopener" href="https://t.me/anonaskbot?start=user_dwnenbboph"><span data-i="ask">Анонимный вопрос</span><i class="icon up-right"></i></a>
           <a target="_blank" rel="noopener" href="https://t.me/anicompan">AniCo<i class="icon up-right"></i></a>
@@ -129,7 +131,7 @@
       </div>
       <div id="presence" hidden>
         <div class="identity">
-          <img id="avatar" src="assets/mark.svg?v=30" alt="" hidden width="62" height="62">
+          <img id="avatar" src="assets/mark.svg?v=31" alt="" hidden width="62" height="62">
           <div><strong id="nick">daen141kk</strong><span id="handle">@daen141kk</span></div>
           <span class="dot"></span><span id="status" hidden></span>
         </div>
@@ -142,6 +144,6 @@
     </div>
   </dialog>
   <div id="announce" class="sr" role="status"></div>
-  <noscript><a href="https://daen141k.github.io/17-83/">17:83</a> · <a href="https://funpay.com/users/8174060/">FunPay</a> · <a href="https://guns.lol/daen141kk">guns.lol</a></noscript>
+  <noscript><a href="/pole/">ПОЛЕ</a> · <a href="https://funpay.com/users/8174060/">FunPay</a> · <a href="https://guns.lol/daen141kk">guns.lol</a></noscript>
 </body>
 </html>
